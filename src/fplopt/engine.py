@@ -29,6 +29,10 @@ log = logging.getLogger(__name__)
 # both the points and the hits of GW g. [assumption] A decision parameter (projections further
 # ahead are less reliable), not derived from data.
 TIME_DECAY_RATE = 0.85
+# P(appears in a match) of a player with no GW at his club yet, from FPL's ep_next per match.
+# [fitted] on the news-free players of GW1 and new signings of 2024/25 (559 player-GWs), checked on
+# 2025/26 (677): log-loss 0.654 / 0.674, against 0.715 / 0.693 with the prior mean 0.45 for all.
+FALLBACK_PAPP_BASE, FALLBACK_PAPP_PER_EP, FALLBACK_PAPP_MAX = 0.42, 0.10, 0.90
 POSITION_NAME = {1: 'GK', 2: 'DEF', 3: 'MID', 4: 'FWD'}
 
 
@@ -410,9 +414,8 @@ def _optimize(client, opts, warnings):
         xp_gw = {g: 0.0 for g in ext_gws}
         # P(no appearance in GW g) = product over his matches of (1 - P(appear)); a blank GW
         # gives P(appear) = 0. [assumption] The matches of a double GW are independent.
-        # The vice-captain and autosub terms use the same shrunk Papp as the xP; players on the
-        # ep_next fallback get the prior mean.
-        p_match = f['Papp'] if f is not None else xpm.APP_PRIOR_MEAN
+        # The vice-captain and autosub terms use the same shrunk Papp as the xP.
+        p_match = f['Papp'] if f is not None else fallback_papp(fallback_per_match)
         p_none = {g: 1.0 for g in ext_gws}
         comp_now = {}
         for match in fixtures_map.get(team, []):
@@ -702,6 +705,11 @@ def _optimize(client, opts, warnings):
         deadline=next((e.get('deadline_time') for e in bootstrap['events'] if e['id'] == current_gw), None),
         squad_value_high=squad_value_high, no_transfer=no_transfer, formations=formations,
         chip_plan=chip_plan)
+
+
+def fallback_papp(ep_per_match):
+    """P(appears in a match) of a player without a GW at his club; see FALLBACK_PAPP_BASE."""
+    return min(FALLBACK_PAPP_MAX, FALLBACK_PAPP_BASE + FALLBACK_PAPP_PER_EP * max(0.0, ep_per_match))
 
 
 def _chip_unavailable_message(chip, gw, chip_rows):
