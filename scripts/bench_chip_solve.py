@@ -32,6 +32,7 @@ import pulp                                                         # noqa: E402
 import fplopt.milp as milp                                          # noqa: E402
 from fplopt.chips import gw_points                                  # noqa: E402
 from fplopt.engine import Options, optimize                         # noqa: E402
+from fplopt.errors import InputError                                # noqa: E402
 
 FIELDS = ['case', 'chip', 'lookahead', 'time_limit', 'seconds', 'passes', 'proven', 'gap', 'beta_change',
           'value', 'objective', 'first_seconds', 'pass_seconds', 'pass_proven', 'pass_gap', 'transfers', 'captain']
@@ -134,7 +135,11 @@ def main():
     for case in args.cases:
         for chip in args.chips:
             for la in args.lookahead:
-                row = run_case(args.states, case, chip, la, args.time_limit, passes)
+                try:
+                    row = run_case(args.states, case, chip, la, args.time_limit, passes)
+                except InputError as e:         # the chip was played already on that path
+                    print(f"case {case} | chip {chip} | lookahead {la} | skipped: {e}", flush=True)
+                    continue
                 rows.append(row)
                 print(' | '.join(f"{k} {row[k]}" for k in FIELDS), flush=True)
                 if args.out:
