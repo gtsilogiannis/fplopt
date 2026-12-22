@@ -374,8 +374,11 @@ def _optimize(client, opts, warnings):
         # computed.
         chip_windows = {cp: w for cp, w in chip_windows.items() if cp not in ('WC', 'FH')}
     # --chip is checked against the sets still available, before any solve.
-    _check_chip_available(chip_used, current_gw, chip_windows, chip_rows, chips_active_now(history, current_gw),
-                          new_team)
+    active_now = chips_active_now(history, current_gw)
+    _check_chip_available(chip_used, current_gw, chip_windows, chip_rows, active_now, new_team)
+    if active_now:                      # one chip per GW: the others open one GW later
+        chip_windows = {cp: [(max(s, current_gw + 1), e) for s, e in w if e > current_gw]
+                        for cp, w in chip_windows.items()}
 
     explain_names = {n.strip().lower() for n in explain.split(',')} if explain else set()
     explained = []
@@ -702,8 +705,16 @@ def _optimize(client, opts, warnings):
 
 def _chip_unavailable_message(chip, gw, chip_rows):
     """Why `chip` cannot be played in GW`gw`: the state of each of its sets (shared by --chip and --check)."""
-    states = [f"GW{s}-{e} {st}" for cp, s, e, st in chip_rows if cp == chip]
+    why = "no Free Hit in two gameweeks in a row" if chip == 'FH' and _fh_before(chip_rows, gw) else \
+        "one chip per gameweek"
+    states = [f"GW{s}-{e} {st}" + (f" from GW{gw + 1} ({why})" if st == 'available' and s <= gw <= e else "")
+              for cp, s, e, st in chip_rows if cp == chip]
     return f"{chip} cannot be played in GW{gw}: " + (", ".join(states) or "no set")
+
+
+def _fh_before(chip_rows, gw):
+    """True if a Free Hit was played in the GW before `gw`."""
+    return any(cp == 'FH' and st == f"played GW{gw - 1}" for cp, _, _, st in chip_rows)
 
 
 def _check_chip_available(chip, gw, chip_windows, chip_rows, active_now, new_team):
@@ -713,6 +724,8 @@ def _check_chip_available(chip, gw, chip_windows, chip_rows, active_now, new_tea
     this GW (before its deadline). Otherwise the plan could not be played."""
     if chip == 'NONE' or chip in active_now:
         return
+    if active_now:
+        raise InputError(f"{', '.join(sorted(active_now))} is already active in GW{gw}: one chip per gameweek")
     if new_team and chip in ('WC', 'FH'):
         raise InputError(f"{chip} cannot be played before the team's first deadline: transfers are unlimited, "
                          f"so it changes nothing")
@@ -740,6 +753,9 @@ def _decision_section(opts, gw, chip_windows, chip_rows, pool, horizon, gw_weigh
         log.warning(f"[WARNING] Decision check: {sec.violations[0]['message']}", extra={'code': 'decision_invalid'})
         return sec
     window_end = next((e for s, e in chip_windows.get(chip, []) if s <= gw <= e), None)
+    if chip == 'FH' and window_end is None and _fh_before(chip_rows, gw):
+        window_end = next((e for cp, s, e, st in chip_rows if cp == 'FH' and st == 'available' and s <= gw <= e),
+                          None)                       # _squad_chip_section gives the exact rule
     if window_end is None:
         # Played already, its window ended, or no unplayed set covers this GW
         sec.violations.append({'code': 'chip_unavailable', 'message': _chip_unavailable_message(chip, gw, chip_rows)})
@@ -858,8 +874,7 @@ def _squad_chip_section(sec, opts, window_end, chip_rows, pool, horizon, gw_weig
     check 'invalid' with no solve."""
     chip, gw, squad = sec.chip, sec.gw, sec.squad
     sec.violations += _squad_violations(squad, start_squad, pool, name_of, budget)
-    fh_before = any(cp == 'FH' and st == f"played GW{gw - 1}" for cp, _, _, st in chip_rows)
-    if chip == 'FH' and gw == horizon[0] and fh_before:
+    if chip == 'FH' and gw == horizon[0] and _fh_before(chip_rows, gw):
         # No Free Hit in two GWs in a row; for a later GW the plans play no other chip
         sec.violations.append({'code': 'fh_consecutive', 'message': f"a Free Hit was played in GW{gw - 1}: "
                                f"no Free Hit in GW{gw}"})

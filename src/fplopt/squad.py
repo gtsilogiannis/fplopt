@@ -168,7 +168,8 @@ def available_chips(bootstrap, history, current_gw):
       bootstrap-static 'chips': one entry per chip set: name ('wildcard', 'freehit', 'bboost',
           '3xc'), number (set 1 or 2), start_event, stop_event;
       entry/{id}/history/ 'chips': one entry per chip played: name, event.
-    A set is used if a chip of that name was played inside its window.
+    A set is used if a chip of that name was played inside its window. After a Free Hit in the
+    previous GW the next Free Hit opens one GW later (none in two GWs in a row, e.g. GW19 and GW20).
     Returns ({chip: [(first GW still playable, stop GW), ...]}, rows for the output, warnings).
     If bootstrap-static has no usable 'chips' list, the rule windows of CHIP_RULE_WINDOWS are used."""
     played = [(ch.get('name'), ch.get('event')) for ch in (history or {}).get('chips', [])]
@@ -199,7 +200,11 @@ def available_chips(bootstrap, history, current_gw):
             state = "expired"
         else:
             state = "available"
-            windows.setdefault(cp, []).append((max(s, current_gw), e))
+            start = max(s, current_gw)
+            if cp == 'FH' and start == current_gw and (CHIP_API_NAME['FH'], current_gw - 1) in played:
+                start += 1
+            if start <= e:
+                windows.setdefault(cp, []).append((start, e))
         rows.append((cp, s, e, state))
     return windows, rows, warnings, source
 
