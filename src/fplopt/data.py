@@ -3,7 +3,7 @@ import logging
 
 import pandas as pd
 
-from .errors import ApiError
+from .errors import ApiError, UserActionError
 from .xp_model import HIST_COLS, HIST_STATS
 
 # Without these the model has no attack and no defense: the run stops instead of using 0.
@@ -13,10 +13,15 @@ log = logging.getLogger(__name__)
 
 
 def get_current_gw(events):
-    """The next gameweek (the one whose deadline is ahead); 1 before the season."""
+    """The next gameweek (the one whose deadline is ahead); 1 before the season.
+
+    UserActionError after the last deadline of the season: there is nothing left to plan."""
     for event in events:
         if event['is_next']:
             return event['id']
+    if any(event['finished'] for event in events):
+        raise UserActionError("The season is over: no gameweek is left to plan. Run again when FPL opens the "
+                              "new season.")
     return 1
 
 
