@@ -524,6 +524,9 @@ and summary) with a stored reference run.
 - **Assumptions:** the weight 0.85 per gameweek ahead; the matches of a double gameweek and the
   appearances of different players are independent; FPL's `chance_of_playing` is taken at face
   value; free transfers left at the end of the horizon have no value.
+- **Absences:** a player below `--min-chance` gets 0 xP in every gameweek of the horizon, also
+  after his return, so the plan can sell a player who misses one match. The return date in FPL's
+  news is not read. Check such a sale with `--check hold`.
 - **Chip suggestions** rest on estimates for future gameweeks made on the current plan's squad.
   A number the time limit would cut short is not shown, so the numbers that are shown are the
   same on every machine, except that last-digit floating-point differences can pick another of
