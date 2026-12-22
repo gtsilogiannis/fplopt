@@ -43,3 +43,17 @@ def test_empty_cache_file_is_downloaded_again(bad, tmp_path):
     path.write_text(json.dumps(dict(json.loads(path.read_text(encoding='utf-8')), data=bad)), encoding='utf-8')
     c = client(season, cache_dir=tmp_path)
     assert c.event_live(1, event) == data and c.api.calls == ['/event/1/live/']
+
+
+def stats(change):
+    def apply(path, d):
+        if '/live/' in path:
+            for el in d['elements']:
+                change(el['stats'])
+        return d
+    return apply
+
+
+def test_xg_is_zero_everywhere(season):
+    with pytest.raises(ApiError, match="expected_goals is 0 for every player"):
+        history(client(season, stats(lambda s: s.update(expected_goals='0.00'))), season)

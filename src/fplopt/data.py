@@ -3,6 +3,7 @@ import logging
 
 import pandas as pd
 
+from .errors import ApiError
 from .xp_model import HIST_COLS, HIST_STATS
 
 log = logging.getLogger(__name__)
@@ -69,6 +70,9 @@ def fetch_history(client, bootstrap, all_fixtures, current_gw):
     if missing:
         log.warning(f"[WARNING] Live endpoint lacks fields {sorted(missing)}; treated as 0.",
                     extra={'code': 'live_fields_missing'})
+    if sum(r['minutes'] for r in rows) > 0 and sum(r['xg'] for r in rows) == 0:
+        raise ApiError("FPL API: expected_goals is 0 for every player of every finished gameweek; "
+                       "the data are not usable")
     log.info(f"[*] History: {len(gws)} finished GWs, {len(rows)} player-GW rows")
     hits = stats.get('cache_hits', 0) - hits_before
     if hits:
