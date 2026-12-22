@@ -48,8 +48,10 @@ def load(season):
     if 'defensive_contribution' not in d:          # DefCon exists only from 2025/26
         d['defensive_contribution'] = 0
     d = d.rename(columns={**{k: v for k, v in F.HIST_STATS.items()}, 'GW': 'gw'})
+    d['app'], d['m60'] = (d['minutes'] > 0).astype(int), (d['minutes'] >= 60).astype(int)
     hist = (d.groupby(['element', 'gw'])
              .agg(team=('team_id', 'last'), n_matches=('fixture', 'count'), minutes=('minutes', 'sum'),
+                  apps=('app', 'sum'), n60=('m60', 'sum'),
                   pts=('total_points', 'sum'), **{c: (c, 'sum') for c in F.STAT_COLS})
              .reset_index())
     pos_of = d.groupby('element')['pos'].last().to_dict()

@@ -118,7 +118,8 @@ HIST_STATS = {
     'yellow_cards': 'yc', 'red_cards': 'rc',
 }
 STAT_COLS = list(HIST_STATS.values())
-HIST_COLS = ['element', 'gw', 'team', 'n_matches', 'minutes'] + STAT_COLS
+# apps, n60: matches of the GW he appeared in / played 60+ minutes in
+HIST_COLS = ['element', 'gw', 'team', 'n_matches', 'minutes', 'apps', 'n60'] + STAT_COLS
 NEUTRAL_TEAM = {'att': 1.0, 'def': 1.0}  # league-average team (no data yet)
 
 
@@ -159,11 +160,12 @@ def minutes_sums(hist, gw_now, start_gw_of=None, recency=None):
     """Recency-weighted sums behind the minutes model, one row per player:
 
         W     = sum w                      (evidence: weight of all his team-match GWs)
-        S_app = sum w * [minutes > 0]      (weighted number of appearances)
-        S_60  = sum w * [m >= 60]          (weighted number of 60+ minute appearances)
-        S_min = sum w * m                  (weighted minutes), m = minutes per team match
+        S_app = sum w * apps / n           (weighted share of matches he appeared in)
+        S_60  = sum w * n60 / n            (weighted share of matches with 60+ minutes)
+        S_min = sum w * minutes / n        (weighted minutes per match)
 
-    with w = recency^(gw_now - 1 - gw). Only GWs before gw_now in which his team played
+    with n = matches of his team in the GW, w = recency^(gw_now - 1 - gw). In a double gameweek one
+    match of two counts as half an appearance. Only GWs before gw_now in which his team played
     (blanks carry no information), and only GWs at his current club. The raw estimates are
     S_app/W, S_60/W, S_min/W; shrink_minutes() turns the sums into the estimates the xP model
     uses. Kept separate so that check_minutes.py measures the same estimator as the model."""
@@ -178,11 +180,9 @@ def minutes_sums(hist, gw_now, start_gw_of=None, recency=None):
     # evidence, and removing them made the backtest worse.
     if start_gw_of:
         h = h[h['gw'] >= h['element'].map(start_gw_of).fillna(0)]   # unknown join GW: keep all
-    hh = h.assign(w=r ** (gw_now - 1 - h['gw']),
-                  m=h['minutes'] / h['n_matches'])               # per match (DGW: average)
-    hh = hh.assign(S_app=(hh['minutes'] > 0) * hh['w'],
-                   S_60=(hh['m'] >= 60) * hh['w'],
-                   S_min=hh['m'] * hh['w'])
+    hh = h.assign(w=r ** (gw_now - 1 - h['gw']))
+    per_match = hh['w'] / hh['n_matches']
+    hh = hh.assign(S_app=hh['apps'] * per_match, S_60=hh['n60'] * per_match, S_min=hh['minutes'] * per_match)
     return hh.groupby('element')[['w', 'S_app', 'S_60', 'S_min']].sum().rename(columns={'w': 'W'})
 
 

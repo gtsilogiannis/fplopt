@@ -110,8 +110,13 @@ class SeasonData:
                      'expected_goals_conceded', 'defensive_contribution', 'saves', 'bonus',
                      'yellow_cards', 'red_cards']
         live = d.groupby(['GW', 'element'])[stat_cols].sum()
-        self.live = {g: [{'id': int(pid), 'stats': {c: (float(v) if c.startswith('expected') else int(v))
-                                                     for c, v in zip(stat_cols, row)}}
+        played = {}                                          # {(GW, player): minutes of each match}
+        for g, pid, fixture, m in zip(d['GW'], d['element'], d['fixture'], d['minutes']):
+            played.setdefault((g, pid), []).append(
+                {'fixture': int(fixture), 'stats': [{'identifier': 'minutes', 'value': int(m)}]})
+        self.live = {g: [{'id': int(pid), 'explain': played[(g, pid)],
+                          'stats': {c: (float(v) if c.startswith('expected') else int(v))
+                                    for c, v in zip(stat_cols, row)}}
                          for pid, row in zip(df.index.get_level_values(1), df.itertuples(index=False))]
                      for g, df in live.groupby(level=0)}
 

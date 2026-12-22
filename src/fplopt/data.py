@@ -41,6 +41,18 @@ def build_fixture_map(current_gw, max_gw_lookahead, all_fixtures):
     return team_fixtures
 
 
+def appearances(entry, minutes, n_matches):
+    """(matches he appeared in, matches with 60+ minutes) of one player in one GW.
+
+    entry is his element of the live reply; its 'explain' lists the minutes of each match. Without it
+    the minutes of a double gameweek are taken as split evenly."""
+    per_match = [st['value'] for match in entry.get('explain') or [] for st in match['stats']
+                 if st['identifier'] == 'minutes']
+    if sum(per_match) != minutes:
+        per_match = [minutes / n_matches] * n_matches if n_matches else []
+    return sum(m > 0 for m in per_match), sum(m >= 60 for m in per_match)
+
+
 def fetch_history(client, bootstrap, all_fixtures, current_gw):
     """Per-(player, GW) stats of every finished gameweek before current_gw.
 
@@ -73,6 +85,7 @@ def fetch_history(client, bootstrap, all_fixtures, current_gw):
             row = {'element': pid, 'gw': gw, 'team': team_of[pid],
                    'n_matches': n_matches.get((team_of[pid], gw), 0),
                    'minutes': int(s.get('minutes') or 0)}
+            row['apps'], row['n60'] = appearances(el, row['minutes'], row['n_matches'])
             for api_name, short in HIST_STATS.items():
                 if api_name not in s:
                     missing.add(api_name)
