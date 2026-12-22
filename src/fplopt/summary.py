@@ -372,8 +372,9 @@ def _decision(r):
         elif n['code'] == 'player_unavailable' and d.squad:          # 'below ...: A, B'
             rows.append(('Note', n['message'].split(': ', 1)[1] + ": injured or doubtful, expected to score 0."))
         elif n['code'] == 'player_unavailable':
-            rows.append(('Note', n['message'].split(' is below')[0] + " is injured or doubtful: he is expected "
-                                                                    "to score 0."))
+            name, zero = n['message'].split(' is below --min-chance: his xP is 0 ')
+            rows.append(('Note', f"{name} is injured or doubtful: he is expected to score 0 {zero}."
+                         .replace(" for the whole horizon", "")))
         elif n['code'] == 'changes':
             rows.append(('Note', n['message'].replace(f"the {d.chip}", f"the {CHIP_NAME[d.chip]}")
                          .replace("0 change(s)", "No change").replace("1 change(s)", "1 change")

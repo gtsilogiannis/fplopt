@@ -1,5 +1,7 @@
 """Gameweeks, fixtures and the per-(player, GW) history that the xP model learns from."""
 import logging
+import re
+from datetime import date
 
 import pandas as pd
 
@@ -10,6 +12,12 @@ from .xp_model import HIST_COLS, HIST_STATS
 REQUIRED_STATS = ('minutes', 'expected_goals', 'expected_assists', 'expected_goals_conceded')
 
 log = logging.getLogger(__name__)
+
+# "Suspended until 30 Dec", "Thigh injury - Expected back 16 Jan". The day is the one of the first
+# match he can play (checked against the fixtures of every dated absence on 2026-12-23).
+RETURN_DAY = re.compile(r'\b(?:until|back) (\d{1,2}) ([A-Z][a-z]{2})\b')
+MONTHS = {m: k for k, m in enumerate(('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct',
+                                      'Nov', 'Dec'), start=1)}
 
 
 def get_current_gw(events):
@@ -26,7 +34,7 @@ def get_current_gw(events):
 
 
 def build_fixture_map(current_gw, max_gw_lookahead, all_fixtures):
-    """{team id: [{'opp', 'is_home', 'gw'}, ...]} for the unfinished fixtures of the horizon.
+    """{team id: [{'opp', 'is_home', 'gw', 'kickoff'}, ...]} for the unfinished fixtures of the horizon.
 
     The horizon is GW current_gw to current_gw + max_gw_lookahead - 1, capped at GW38. The full
     fixture list is one request to /fixtures/, and the same list gives the past match counts."""
@@ -36,8 +44,10 @@ def build_fixture_map(current_gw, max_gw_lookahead, all_fixtures):
         gw = f['event']
         if gw not in horizon_gws or f['finished']:  # event is None for unscheduled fixtures
             continue
-        team_fixtures[f['team_h']].append({'opp': f['team_a'], 'is_home': True, 'gw': gw})
-        team_fixtures[f['team_a']].append({'opp': f['team_h'], 'is_home': False, 'gw': gw})
+        kickoff = f.get('kickoff_time')
+        kickoff = pd.Timestamp(kickoff) if kickoff else None          # not set yet: None
+        team_fixtures[f['team_h']].append({'opp': f['team_a'], 'is_home': True, 'gw': gw, 'kickoff': kickoff})
+        team_fixtures[f['team_a']].append({'opp': f['team_h'], 'is_home': False, 'gw': gw, 'kickoff': kickoff})
     return team_fixtures
 
 
@@ -51,6 +61,38 @@ def appearances(entry, minutes, n_matches):
     if sum(per_match) != minutes:
         per_match = [minutes / n_matches] * n_matches if n_matches else []
     return sum(m > 0 for m in per_match), sum(m >= 60 for m in per_match)
+
+
+def return_date(news, news_added):
+    """The day an absent player is back, from the bootstrap fields news and news_added; None = not given.
+
+    The news has no year: it is the first such day on or after the day the news was added."""
+    m = RETURN_DAY.search(news or '')
+    if m is None or not news_added or m[2] not in MONTHS:
+        return None
+    added = pd.Timestamp(news_added).date()
+    for year in (added.year, added.year + 1):
+        try:
+            day = date(year, MONTHS[m[2]], int(m[1]))
+        except ValueError:                          # no such day in that year
+            continue
+        if day >= added:
+            return day
+    return None
+
+
+def later_share(chance, back, kickoff):
+    """Share of his xP an unavailable player keeps in a match after the next GW.
+
+    With a return date: 0 before it, 1 from it on. Without one: FPL's percentage, which is 0 for an
+    injury with no known return.
+    [measured] on weekly snapshots of the FPL news, 2024/25 and 2025/26, matches 1-4 GWs later:
+    dated suspensions played 3% of the matches before the date and 85% from it on (the minutes
+    model says 75%). Regulars at 25-50% scored 1.2 points per match against 2.3 xP; RMSE with the
+    percentage / 0 / full xP: 1.88 / 2.14 / 2.30 in 2024/25, 2.54 / 2.99 / 2.59 in 2025/26."""
+    if back is not None:
+        return 1.0 if kickoff is not None and kickoff.date() >= back else 0.0
+    return chance / 100.0
 
 
 def fetch_history(client, bootstrap, all_fixtures, current_gw):

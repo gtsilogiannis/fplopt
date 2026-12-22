@@ -13,7 +13,7 @@ import pandas as pd
 
 from . import xp_model as xpm
 from .chips import advise, chip_report, formation_values
-from .data import build_fixture_map, fetch_history, get_current_gw
+from .data import build_fixture_map, fetch_history, get_current_gw, later_share, return_date
 from .decision import CHECK_KINDS, SQUAD_CHIPS, check_decision, transfer_gain, verdict
 from .errors import InputError, SolverError, UserActionError
 from .messages import collect
@@ -393,14 +393,7 @@ def _optimize(client, opts, warnings):
     for p in bootstrap['elements']:
         chance = p['chance_of_playing_next_round']
         available = chance is None or chance >= min_chance  # None = no injury news
-        # Unavailable players are dropped from the pool, except the user's own: their selling
-        # price counts in the budget, and the solver can bench or sell them. The players of a
-        # decision check also stay (FPL lets an injured player be captain; his xP is 0 below),
-        # so that the decision can be solved.
-        if not available and p['id'] not in current_squad and p['id'] != opts.check_captain \
-                and p['id'] not in (opts.check_in or ()) \
-                and p['id'] not in (opts.check_squad or ()):
-            continue
+        back = None if available else return_date(p.get('news'), p.get('news_added'))
 
         pos = p['element_type']
         team = p['team']
@@ -423,7 +416,11 @@ def _optimize(client, opts, warnings):
         comp_now = {}
         for match in fixtures_map.get(team, []):
             g = match['gw']
-            p_none[g] *= 1.0 - p_match
+            share = 1.0
+            if not available and g != current_gw:
+                # Without a kickoff time (match not scheduled yet) the GW's deadline stands for it
+                share = later_share(chance, back, match['kickoff'] or deadlines.get(g))
+            p_none[g] *= 1.0 - p_match * share
             if f is not None:
                 c = xpm.match_xp(f, pos, team_rating.get(team, xpm.NEUTRAL_TEAM),
                                  team_rating.get(match['opp'], xpm.NEUTRAL_TEAM), match['is_home'], league_xg)
@@ -433,6 +430,7 @@ def _optimize(client, opts, warnings):
                         comp_now[k_] = comp_now.get(k_, 0.0) + v_
             else:
                 mx = fallback_per_match
+            mx *= share
             if g == current_gw and chance is not None:
                 # FPL's own probability (e.g. 75) scales the next GW only.
                 # [assumption] The percentage is taken at face value.
@@ -443,10 +441,17 @@ def _optimize(client, opts, warnings):
         if chance is not None:
             papp_gw[current_gw] *= chance / 100.0
         if not available:
-            # Below --min-chance counts as not playing. chance_of_playing_next_round describes
-            # only the next GW; 0 is assumed for every later GW too, to be conservative.
-            xp_gw = {g: 0.0 for g in ext_gws}
-            papp_gw = {g: 0.0 for g in ext_gws}
+            # Below --min-chance counts as not playing in the next GW, the only one that
+            # chance_of_playing_next_round describes; the later ones are scaled above.
+            xp_gw[current_gw] = papp_gw[current_gw] = 0.0
+            # Out of the pool if he has no xP in the horizon, except the user's own players: their
+            # selling price counts in the budget, and the solver can bench or sell them. The
+            # players of a decision check also stay (FPL lets an injured player be captain), so
+            # that the decision can be solved.
+            if not any(xp_gw[g] for g in horizon) and p['id'] not in current_squad \
+                    and p['id'] != opts.check_captain and p['id'] not in (opts.check_in or ()) \
+                    and p['id'] not in (opts.check_squad or ()):
+                continue
 
         if p['web_name'].lower() in explain_names:
             explained.append(_explain_entry(p, f, comp_now, xp_gw, source, chance, team_name, horizon))
@@ -682,7 +687,9 @@ def _optimize(client, opts, warnings):
 
     log_written = None
     if opts.write_log:
-        log_predictions(current_gw, players, {r.id: r.role for r in squad_rows}, opts.log_path,
+        # Players in the pool only for a later GW are not logged: they are predicted to miss this one
+        logged = [p for p in players if p['available'] or p['id'] in current_squad]
+        log_predictions(current_gw, logged, {r.id: r.role for r in squad_rows}, opts.log_path,
                         season_of(bootstrap['events']), team_id)
         log_written = opts.log_path
     else:
@@ -776,7 +783,7 @@ def _decision_section(opts, gw, chip_windows, chip_rows, pool, horizon, gw_weigh
     if chip in SQUAD_CHIPS:
         return _squad_chip_section(sec, opts, window_end, chip_rows, pool, horizon, gw_weight, start_squad, budget,
                                    ft0, res, name_of, avail_dict, spent)
-    if cap is not None and not avail_dict.get(cap, False):
+    if cap is not None and not avail_dict.get(cap, False) and pool['xp'][(cap, gw)] == 0:
         sec.notes.append({'code': 'captain_unavailable',
                           'message': f"{sec.captain_name} is below --min-chance: his xP is 0 (the armband "
                                      f"may pass to the vice-captain)"})
@@ -838,8 +845,10 @@ def _transfers_section(sec, opts, pool, horizon, gw_weight, start_squad, budget,
         return sec
     for i in ins:
         if not avail_dict.get(i, False):
+            zero = [g for g in horizon if pool['xp'][(i, g)] == 0]
+            where = "for the whole horizon" if zero == horizon else "in " + ", ".join(f"GW{g}" for g in zero)
             sec.notes.append({'code': 'player_unavailable',
-                              'message': f"{name_of[i]} is below --min-chance: his xP is 0 for the whole horizon"})
+                              'message': f"{name_of[i]} is below --min-chance: his xP is 0 {where}"})
     if ft0 is not None and len(ins) > ft0:
         k = len(ins) - ft0
         sec.notes.append({'code': 'hits', 'message': f"{len(ins)} transfers with {ft0} free: {k} hit(s), "
@@ -900,10 +909,10 @@ def _squad_chip_section(sec, opts, window_end, chip_rows, pool, horizon, gw_weig
     else:
         sec.notes.append({'code': 'budget_today', 'message': f"budget at today's prices (GW{gw} is "
                           f"{gw - horizon[0]} GW(s) ahead)"})
-    out = [name_of[i] for i in squad if not avail_dict.get(i, False)]
+    out = [name_of[i] for i in squad if not avail_dict.get(i, False) and pool['xp'][(i, gw)] == 0]
     if out:
-        sec.notes.append({'code': 'player_unavailable', 'message': f"below --min-chance, xP 0 for the whole "
-                          f"horizon: {', '.join(out)}"})
+        sec.notes.append({'code': 'player_unavailable', 'message': f"below --min-chance, xP 0 in GW{gw}: "
+                          f"{', '.join(out)}"})
     if chip == 'WC':
         n = horizon[-1] - gw + 1
         sec.notes.append({'code': 'wc_horizon', 'message': f"the Wildcard is measured over {n} GW(s) "

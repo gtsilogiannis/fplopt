@@ -367,7 +367,9 @@ The xP of player *i* in a match is a sum of components, each one
   saves" and "−1 per 2 goals conceded" as $\mathbb{E}\lfloor X/k \rfloor$ with Poisson $X$,
   defensive contributions as a negative-binomial tail above the threshold.
 - A **double gameweek** adds the xP of both matches; a **blank** gives 0. FPL's
-  `chance_of_playing` scales the current gameweek. Players with no data at their current club yet
+  `chance_of_playing` scales the current gameweek. A player below `--min-chance` gets 0 in the
+  current gameweek; later, 0 only in matches before the return date in FPL's news ("Suspended until
+  30 Dec"), or, without a date, his xP times that percentage (0 for an unknown return). Players with no data at their current club yet
   (e.g. new signings) use FPL's `ep_next` instead of the model.
 
 Every constant in the file is labeled `[measured]`, `[fitted]`, `[tuned]` or `[assumption]`,
@@ -522,11 +524,8 @@ and summary) with a stored reference run.
   changes within the horizon (prices are constant). Fixture congestion was measured and left out
   (see [Fixture congestion](#fixture-congestion)).
 - **Assumptions:** the weight 0.85 per gameweek ahead; the matches of a double gameweek and the
-  appearances of different players are independent; FPL's `chance_of_playing` is taken at face
-  value; free transfers left at the end of the horizon have no value.
-- **Absences:** a player below `--min-chance` gets 0 xP in every gameweek of the horizon, also
-  after his return, so the plan can sell a player who misses one match. The return date in FPL's
-  news is not read. Check such a sale with `--check hold`.
+  appearances of different players are independent; FPL's `chance_of_playing` and the return dates
+  of its news are taken at face value; free transfers left at the end of the horizon have no value.
 - **Chip suggestions** rest on estimates for future gameweeks made on the current plan's squad.
   A number the time limit would cut short is not shown, so the numbers that are shown are the
   same on every machine, except that last-digit floating-point differences can pick another of
