@@ -272,6 +272,21 @@ def solve_plan(pool, horizon, weight, start_squad, budget, ft0, chip='NONE', max
         # Squad the transfers of GW g start from: after a Free Hit, the one before it.
         return y[(i, g - 1)] if g > t0 else (1 if i in S0 else 0)
 
+    # A real transfer between clubs can leave more than 3 owned players at one club. The game lets
+    # such a squad stay until the next transfer: keep_g = 1 only if the squad before and after the
+    # transfers of g is still the starting one.
+    clubs0 = [team[i] for i in S0 if i in team]
+    crowded = {t_id: clubs0.count(t_id) for t_id in clubs0 if clubs0.count(t_id) > 3}
+    keep = {}
+    if crowded:
+        for g in horizon:
+            keep[g] = prob.add_variable(f"keep_{g}", cat='Binary')
+            keep[g].setInitialValue(1)                        # the starting solution keeps the squad
+            for i in S0:
+                prob += x[(i, g)] >= keep[g]
+                if g > t0:
+                    prob += prev_x(i, g) >= keep[g]
+
     obj = []
     for g in horizon:
         w = weight[g]
@@ -282,7 +297,8 @@ def solve_plan(pool, horizon, weight, start_squad, budget, ft0, chip='NONE', max
         for p_, n_ in ((1, 2), (2, 5), (3, 5), (4, 3)):
             prob += pulp.lpSum(x[(i, g)] for i in ids if pos[i] == p_) == n_
         for t_id in set(team.values()):
-            prob += pulp.lpSum(x[(i, g)] for i in ids if team[i] == t_id) <= 3
+            extra = (crowded[t_id] - 3) * keep[g] if t_id in crowded else 0
+            prob += pulp.lpSum(x[(i, g)] for i in ids if team[i] == t_id) <= 3 + extra
         for i in ids:
             prob += t_in[(i, g)] >= x[(i, g)] - prev_x(i, g)
         prob += pulp.lpSum(l[(i, g)] for i in ids) == 11

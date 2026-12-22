@@ -385,7 +385,8 @@ minus the hits, with weight $w_g = 0.85^{g - g_0}$ for gameweeks further ahead:
 
 Main constraints:
 
-- 15 players (2 GK, 5 DEF, 5 MID, 3 FWD), at most 3 per club; a valid XI (1 GK, at least
+- 15 players (2 GK, 5 DEF, 5 MID, 3 FWD), at most 3 per club (a squad with more after a real
+  transfer may stay until its next transfer); a valid XI (1 GK, at least
   3 DEF, 2 MID, 1 FWD); one captain from the XI.
 - **Transfers and hits.** $T_g$ = players bought in gameweek *g*, $F_g$ = free transfers,
   $h_g$ = paid transfers:
