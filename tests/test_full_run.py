@@ -85,5 +85,5 @@ def test_full_run_equals_reference(fake_client, messages, tmp_path):
         assert 0.0 <= err <= MIP_REL_GAP * (2 * obj + result.chips.exact[c]) + 1e-9
 
     log = log_path.read_text(encoding='utf-8').splitlines()
-    assert log[0] == "Gameweek,Player_ID,Name,Position,Model_xP,FPL_ep_next,Role,Source"
+    assert log[0] == "Gameweek,Player_ID,Name,Position,Model_xP,FPL_ep_next,Role,Source,Season,Team_ID"
     assert len(log) == 1 + 360                      # one row per player of the pool

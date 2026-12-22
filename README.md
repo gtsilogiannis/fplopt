@@ -218,7 +218,7 @@ the reason; the plan is still printed. The check shares `--time-limit` with the 
 | `--details` | print every number of the model (the full output) instead of the summary | off |
 | `--json` | print the result as one JSON document instead of text | off |
 
-`--no-log` is for comparison runs: the log keeps one run per gameweek (the last one), so it
+`--no-log` is for comparison runs: the log keeps one run per gameweek and team (the last one), so it
 should hold the run you acted on.
 
 ### Evaluating the model
@@ -231,13 +231,14 @@ python -m fplopt --mode evaluate --gw 8
 
 It compares the logged predictions of that gameweek with the actual points (mean absolute error
 and bias) for all logged players, the relevant ones and your starting XI, side by side with FPL's
-`ep_next`. One gameweek is a small sample; judge the model over many.
+`ep_next`. One gameweek is a small sample; judge the model over many. A gameweek still being played
+is refused (exit 6). With several teams in the log, choose one with `--team`.
 
 ### Files written
 
 Both are written in the folder you run the command from:
 
-- `predictions_log.csv`: one row per player and gameweek (model xP, FPL `ep_next`, role).
+- `predictions_log.csv`: one row per player, gameweek, season and team (model xP, FPL `ep_next`, role).
 - `data_cache/fpl_live/`: the live data of gameweeks that FPL marks as `finished` and
   `data_checked`, so later runs do not download them again.
 

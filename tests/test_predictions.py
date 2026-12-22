@@ -2,8 +2,8 @@
 import pandas as pd
 import pytest
 
-from fplopt.errors import DataError, UserActionError
-from fplopt.predictions import evaluate, log_predictions
+from fplopt.errors import DataError, InputError, UserActionError
+from fplopt.predictions import evaluate, log_predictions, season_of
 
 
 def player(pid, xp, ep_next, gw=8):
@@ -75,3 +75,51 @@ def test_evaluate_a_gameweek_not_final_warns(tmp_path, messages):
     log_predictions(10, [player(1, 2.0, 1.0, gw=10)], {}, str(path))
     assert evaluate(LiveClient({1: 3}), 10, str(path)).rows[0].n == 1
     assert "[WARNING] GW10 is not final yet: its points can still change (bonus, corrections)." in messages()
+
+
+def test_other_teams_and_seasons_stay_in_the_log(tmp_path):
+    path = tmp_path / "log.csv"
+    for season, team, xp in (("2026-27", 5, 1.0), ("2026-27", 6, 2.0), ("2025-26", 5, 3.0), ("2026-27", 5, 4.0)):
+        log_predictions(8, [player(1, xp, 1.0)], {}, str(path), season, team)
+    df = pd.read_csv(path)
+    assert df[['Season', 'Team_ID', 'Model_xP']].values.tolist() == [
+        ["2026-27", 6, 2.0], ["2025-26", 5, 3.0], ["2026-27", 5, 4.0]]
+    live = LiveClient({1: 0})
+    with pytest.raises(InputError, match=r"2 teams \(5, 6\): choose one with --team"):
+        evaluate(live, 8, str(path))
+    assert evaluate(live, 8, str(path), team=6).rows[0].mae == pytest.approx(2.0)
+    assert evaluate(live, 8, str(path), team=5).rows[0].mae == pytest.approx(4.0)       # this season's row
+
+
+def test_log_written_before_the_new_columns(tmp_path):
+    """An old log has no season or team: its rows are kept, and evaluated when the GW has no newer ones."""
+    path = tmp_path / "log.csv"
+    old = "Gameweek,Player_ID,Name,Position,Model_xP,FPL_ep_next,Role,Source\n8,1,P1,3,6.0,4.0,Captain,model\n"
+    path.write_text(old, encoding='utf-8')
+    live = LiveClient({1: 1})
+    assert evaluate(live, 8, str(path), team=5).rows[0].mae == pytest.approx(5.0)
+    log_predictions(9, [player(1, 2.0, 1.0, gw=9)], {}, str(path), "2026-27", 5)
+    log_predictions(8, [player(1, 3.0, 1.0)], {}, str(path), "2026-27", 5)
+    lines = path.read_text(encoding='utf-8').splitlines()
+    assert lines[1] == "8,1,P1,3,6.0,4.0,Captain,model,,"
+    assert evaluate(live, 8, str(path)).rows[0].mae == pytest.approx(2.0)
+
+
+def test_a_failed_write_leaves_the_old_log(tmp_path, monkeypatch):
+    path = tmp_path / "log.csv"
+    log_predictions(8, [player(1, 2.0, 1.0)], {}, str(path))
+    before = path.read_bytes()
+
+    def broken(self, fh, **kw):
+        (fh.write if hasattr(fh, 'write') else open(fh, 'w').write)("Gameweek,")
+        raise OSError("disk full")
+    monkeypatch.setattr(pd.DataFrame, 'to_csv', broken)
+    with pytest.raises(OSError, match="disk full"):
+        log_predictions(9, [player(1, 2.0, 1.0, gw=9)], {}, str(path))
+    assert path.read_bytes() == before and [p.name for p in tmp_path.iterdir()] == ["log.csv"]
+
+
+def test_season_of():
+    assert season_of([{'id': 2, 'deadline_time': '2027-01-01T10:00:00Z'},
+                      {'id': 1, 'deadline_time': '2026-08-15T10:00:00Z'}]) == "2026-27"
+    assert season_of([{'id': 1}]) is None

@@ -19,7 +19,7 @@ from .errors import InputError, SolverError, UserActionError
 from .messages import collect
 from .milp import (BENCH_BETA_TOL, MIN_PASS_SECONDS, MIP_REL_GAP, SOLVER_TIME_LIMIT, WILDCARD_TIME_LIMIT,
                    plan_squad, require_pulp_4)
-from .predictions import PREDICTIONS_FILE, log_predictions
+from .predictions import PREDICTIONS_FILE, log_predictions, season_of
 from .rules import HIT_COST
 from .squad import available_chips, chips_active_now, free_transfers_from_history, load_current_squad
 
@@ -676,7 +676,8 @@ def _optimize(client, opts, warnings):
 
     log_written = None
     if opts.write_log:
-        log_predictions(current_gw, players, {r.id: r.role for r in squad_rows}, opts.log_path)
+        log_predictions(current_gw, players, {r.id: r.role for r in squad_rows}, opts.log_path,
+                        season_of(bootstrap['events']), team_id)
         log_written = opts.log_path
     else:
         log.info(f"[*] Predictions not written to {opts.log_path} (--no-log).")

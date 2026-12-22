@@ -44,7 +44,8 @@ def build_parser():
     parser = _Parser(prog="fplopt", description="FPL squad optimizer (multi-period MILP)")
     parser.add_argument("--mode", type=str, choices=['optimize', 'evaluate'], default='optimize',
                         help="Execution mode (Default: optimize)")
-    parser.add_argument("--team", type=int, help="Official FPL Team ID (Required for optimize)")
+    parser.add_argument("--team", type=int, help="Official FPL Team ID (Required for optimize; with evaluate, "
+                        "which team's predictions, if the log has several)")
     parser.add_argument("--ft", type=int, default=None,
                         help="Free transfers available now (1-5). Default: rebuilt from your GW history")
     # The model does not choose chips inside the main plan; the suggestion comes from the chip section.
@@ -197,7 +198,7 @@ def main(argv=None):
             client = FplClient(base_url=os.environ.get(API_URL_ENV) or FPL_API, cache_dir=CACHE_DIR,
                                refresh_cache=args.refresh_cache)
             if args.mode == 'evaluate':
-                result = evaluate(client, args.gw)
+                result = evaluate(client, args.gw, team=args.team)
                 if want_json:
                     print(jsonout.dumps(jsonout.evaluate_to_dict(result, warnings)))
                 else:
