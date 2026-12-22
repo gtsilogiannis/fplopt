@@ -6,6 +6,9 @@ import pandas as pd
 from .errors import ApiError
 from .xp_model import HIST_COLS, HIST_STATS
 
+# Without these the model has no attack and no defense: the run stops instead of using 0.
+REQUIRED_STATS = ('minutes', 'expected_goals', 'expected_assists', 'expected_goals_conceded')
+
 log = logging.getLogger(__name__)
 
 
@@ -57,6 +60,9 @@ def fetch_history(client, bootstrap, all_fixtures, current_gw):
             if pid not in team_of:
                 continue
             s = el['stats']
+            lacking = [f for f in REQUIRED_STATS if f not in s]
+            if lacking:
+                raise ApiError(f"FPL API: /event/{gw}/live/ lacks {', '.join(lacking)} (has the API changed?)")
             # A player who moved between PL clubs this season is assigned to his current club for
             # all past GWs: the live endpoint has no team field.
             row = {'element': pid, 'gw': gw, 'team': team_of[pid],

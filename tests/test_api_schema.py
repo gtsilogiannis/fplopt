@@ -57,3 +57,20 @@ def stats(change):
 def test_xg_is_zero_everywhere(season):
     with pytest.raises(ApiError, match="expected_goals is 0 for every player"):
         history(client(season, stats(lambda s: s.update(expected_goals='0.00'))), season)
+
+
+@pytest.mark.parametrize("field", ['expected_goals', 'expected_assists', 'expected_goals_conceded', 'minutes'])
+def test_a_needed_live_field_is_missing(season, field):
+    with pytest.raises(ApiError, match=f"lacks {field}"):
+        history(client(season, stats(lambda s: s.pop(field))), season)
+
+
+def test_another_missing_field_is_shown_in_the_summary(season, messages):
+    """bonus is missing: the plan is made, with a warning that also reaches BEFORE YOU DECIDE."""
+    from fplopt.summary import _alerts
+    hist, _ = history(client(season, stats(lambda s: s.pop('bonus'))), season)
+    assert (hist['bonus'] == 0).all() and any("lacks fields ['bonus']" in m for m in messages())
+    r = SimpleNamespace(warnings=[{'code': 'live_fields_missing', 'message': 'x'}], solver=SimpleNamespace(proven=True),
+                        chips=SimpleNamespace(advice=None), squad=[], squad_value_high=None, squad_value=None,
+                        current_gw=8)
+    assert [a['code'] for a in _alerts(r)] == ['live_fields_missing']

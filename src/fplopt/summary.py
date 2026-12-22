@@ -486,6 +486,11 @@ def _alerts(r):
         out.append({'code': 'previous_gw_not_final', 'message':
                     f"GW{r.current_gw - 1} points are not final yet. Run again after they are (usually "
                     f"the morning after its last match) for better advice."})
+    lacking = next((w['message'] for w in r.warnings if w['code'] == 'live_fields_missing'), None)
+    if lacking is not None:
+        out.append({'code': 'live_fields_missing', 'message':
+                    "FPL's data lack some match statistics, so the expected points are less accurate. "
+                    "Run with --details to see which."})
     if not r.solver.proven:
         out.append({'code': 'time_limit', 'message':
                     "The search stopped at its time limit: the plan is valid but may not be the best. "
