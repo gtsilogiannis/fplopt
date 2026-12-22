@@ -35,6 +35,14 @@ TIMEOUT = 12  # seconds per request [assumption]
 MAX_ATTEMPTS = 4
 BACKOFF_SECONDS = (1.0, 2.0, 4.0)
 MAX_RETRY_AFTER = 60.0   # [assumption] longest wait accepted from a Retry-After header (seconds)
+# Fields of /bootstrap-static/ without which no plan can be made, checked on every entry. Fields with
+# a fallback (ep_next, news, team_join_date, deadline_time, chips) are not listed.
+BOOTSTRAP_FIELDS = {
+    'events': ('id', 'is_next', 'finished'),
+    'teams': ('id',),
+    'elements': ('id', 'web_name', 'team', 'element_type', 'now_cost', 'cost_change_start',
+                 'chance_of_playing_next_round'),
+}
 CACHE_VERSION = 1        # format of a cache file; a file with another version is ignored and replaced
 
 
@@ -115,7 +123,17 @@ class FplClient:
 
     # Endpoints
     def bootstrap(self):
-        return self.get("/bootstrap-static/")
+        """Players, teams and gameweeks; ApiError if a field the program needs is missing."""
+        data = self.get("/bootstrap-static/")
+        for name, fields in BOOTSTRAP_FIELDS.items():
+            rows = data.get(name) if isinstance(data, dict) else None
+            if not isinstance(rows, list) or not rows:
+                raise ApiError(f"FPL API: /bootstrap-static/ has no '{name}' list (has the API changed?)")
+            missing = [f for f in fields if any(f not in row for row in rows)]
+            if missing:
+                raise ApiError(f"FPL API: '{name}' of /bootstrap-static/ lacks {', '.join(missing)} "
+                               f"(has the API changed?)")
+        return data
 
     def fixtures(self):
         return self.get("/fixtures/")
@@ -160,7 +178,7 @@ class FplClient:
         except (OSError, ValueError, KeyError, AttributeError) as e:
             log.warning(f"[WARNING] Ignoring unreadable cache file {path}: {e}", extra={'code': 'cache_unreadable'})
             return None
-        log.warning(f"[WARNING] Ignoring cache file {path}: other format or gameweek", extra={'code': 'cache_unreadable'})
+        log.warning(f"[WARNING] Ignoring cache file {path}: other format or gameweek, or no players", extra={'code': 'cache_unreadable'})
         return None
 
     def _write_cache(self, path, gw, event, data):

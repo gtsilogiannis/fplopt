@@ -74,3 +74,19 @@ def test_another_missing_field_is_shown_in_the_summary(season, messages):
                         chips=SimpleNamespace(advice=None), squad=[], squad_value_high=None, squad_value=None,
                         current_gw=8)
     assert [a['code'] for a in _alerts(r)] == ['live_fields_missing']
+
+
+@pytest.mark.parametrize("name, field", [('events', 'is_next'), ('elements', 'chance_of_playing_next_round'),
+                                         ('elements', 'now_cost'), ('teams', 'id')])
+def test_bootstrap_field_missing(season, name, field):
+    def drop(path, d):
+        del d[name][-1][field]
+        return d
+    with pytest.raises(ApiError, match=f"'{name}' of /bootstrap-static/ lacks {field}"):
+        client(season, drop).bootstrap()
+
+
+@pytest.mark.parametrize("reply", [{}, [], {'events': []}])
+def test_bootstrap_list_missing(season, reply):
+    with pytest.raises(ApiError, match="has no 'events' list"):
+        client(season, lambda path, d: reply).bootstrap()
