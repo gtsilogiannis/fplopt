@@ -284,6 +284,7 @@ def _optimize(client, opts, warnings):
              + ", ".join(f"GW{g}={w:.2f}" for g, w in gw_weight.items()))
     check_gw = _check_decision_inputs(opts, horizon, bootstrap)    # None without --check
 
+    history = client.entry_history(team_id)     # first, so that an unknown team id stops the run at once
     all_fixtures = client.fixtures()                                # the whole season, one request
     # xP for every remaining GW, not only the horizon: the chip estimates compare GWs up to the
     # end of each chip's window (GW19 or GW38). The MILP uses only the horizon.
@@ -335,7 +336,6 @@ def _optimize(client, opts, warnings):
     # The current squad is loaded before the player filter, which keeps every owned player.
     ft0 = None   # None = unlimited free transfers (before the team's first deadline)
     ft_api, ft_source = None, 'unlimited'
-    history = client.entry_history(team_id)
     # A team created during the season has an empty 'current' list until its first deadline has
     # passed, and no picks yet (asking for them returns a misleading 404). It starts like a GW1
     # team: no squad, GBP 100.0m, unlimited transfers.
