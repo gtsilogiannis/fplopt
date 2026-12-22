@@ -401,6 +401,7 @@ must accept codes it does not know; an entry logged without a code has `"code": 
 | `api_retry` | an API request failed temporarily and was repeated |
 | `cache_unreadable`, `cache_write_failed` | a cache file could not be read (it is downloaded again) or written |
 | `live_fields_missing` | the live gameweek data lack some statistics the model reads; they are taken as 0 |
+| `gw_not_final` | `evaluate`: FPL has not checked the data of that gameweek yet, so its points can still change |
 | `no_predictions` | `evaluate`: the log has no predictions for that gameweek |
 
 ## Example

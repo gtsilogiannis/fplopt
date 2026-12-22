@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from fplopt.errors import DataError
+from fplopt.errors import DataError, UserActionError
 from fplopt.predictions import evaluate, log_predictions
 
 
@@ -15,6 +15,11 @@ class LiveClient:
 
     def __init__(self, points):
         self.points = points
+
+    def bootstrap(self):
+        """GW1-9 finished and final, GW10 finished but not checked, GW11 in progress."""
+        return {'events': [{'id': g, 'finished': g <= 10, 'data_checked': g <= 9,
+                            'deadline_time': f"2026-{8 + g // 5:02d}-15T10:00:00Z"} for g in range(1, 12)]}
 
     def event_live(self, gw, event=None):
         return {'elements': [{'id': i, 'stats': {'total_points': p}} for i, p in self.points.items()]}
@@ -56,3 +61,17 @@ def test_evaluate_gameweek_not_logged(tmp_path, messages):
     r = evaluate(LiveClient({1: 3}), 9, str(path))
     assert r.rows == []
     assert messages()[-1] == f"[WARNING] {path} has no predictions for GW9."
+
+
+def test_evaluate_a_gameweek_not_finished(tmp_path):
+    path = tmp_path / "log.csv"
+    log_predictions(11, [player(1, 2.0, 1.0, gw=11)], {}, str(path))
+    with pytest.raises(UserActionError, match="GW11 is not finished yet"):
+        evaluate(LiveClient({1: 0}), 11, str(path))
+
+
+def test_evaluate_a_gameweek_not_final_warns(tmp_path, messages):
+    path = tmp_path / "log.csv"
+    log_predictions(10, [player(1, 2.0, 1.0, gw=10)], {}, str(path))
+    assert evaluate(LiveClient({1: 3}), 10, str(path)).rows[0].n == 1
+    assert "[WARNING] GW10 is not final yet: its points can still change (bonus, corrections)." in messages()

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from .errors import DataError
+from .errors import DataError, UserActionError
 
 log = logging.getLogger(__name__)
 
@@ -60,11 +60,20 @@ class EvaluateResult:
 def evaluate(client, gw, path=PREDICTIONS_FILE):
     """Compare the logged predictions of one GW with the actual points.
 
+    The GW must be finished; while FPL has not checked its data the points can still change, so a
+    warning is given.
+
     Per-player errors use unmultiplied points (the captain is not doubled), and FPL's own ep_next
     for the same players is the baseline."""
     if not os.path.isfile(path):
         raise DataError(f"{path} not found. Run an optimization before the GW deadline first.")
     result = EvaluateResult(gw=gw, log_path=path)
+    event = next((e for e in client.bootstrap()['events'] if e['id'] == gw), {})
+    if not event.get('finished'):
+        raise UserActionError(f"GW{gw} is not finished yet: evaluate it after its last match.")
+    if not event.get('data_checked'):
+        log.warning(f"[WARNING] GW{gw} is not final yet: its points can still change (bonus, corrections).",
+                    extra={'code': 'gw_not_final'})
     df = pd.read_csv(path)
     df = df[df['Gameweek'] == gw]
     if df.empty:
