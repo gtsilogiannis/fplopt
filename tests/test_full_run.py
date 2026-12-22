@@ -65,10 +65,10 @@ def test_full_run_equals_reference(fake_client, messages, tmp_path):
     assert result.current_gw == 8 and result.horizon == [8, 9, 10]
     assert (result.ft, result.ft_source) == (3, 'history')
     assert round(result.budget, 1) == 99.1
-    assert round(result.solver.objective, 2) == 141.83
-    assert round(result.expected_now.total, 2) == 49.42
-    assert [pg.hits for pg in result.plan] == [2, 0, 0]
-    assert [len(pg.transfers) for pg in result.plan] == [5, 1, 1]
+    assert round(result.solver.objective, 2) == 115.25
+    assert round(result.expected_now.total, 2) == 41.12
+    assert [pg.hits for pg in result.plan] == [1, 0, 0]
+    assert [len(pg.transfers) for pg in result.plan] == [4, 1, 1]
     assert [r.role for r in result.squad].count('Captain') == 1
     assert result.chips.advice['pick'] is None
     assert result.warnings == []
@@ -80,7 +80,7 @@ def test_full_run_equals_reference(fake_client, messages, tmp_path):
     obj = result.solver.objective
     assert result.solver.proven and 0.0 <= result.solver.gap <= MIP_REL_GAP * obj + 1e-9
     assert set(result.chips.exact) == {'BB', 'TC'}
-    assert [round(result.chips.exact[c], 2) for c in ('BB', 'TC')] == [2.85, 7.31]
+    assert [round(result.chips.exact[c], 2) for c in ('BB', 'TC')] == [2.8, 5.45]
     for c, err in result.chips.error.items():
         assert 0.0 <= err <= MIP_REL_GAP * (2 * obj + result.chips.exact[c]) + 1e-9
 

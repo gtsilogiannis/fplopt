@@ -219,7 +219,7 @@ def report(season, d, p):
 def tune(d, hist, pos_of):
     """Grid search of the [tuned] constants by RMSE (see score()).
 
-    TEAM_PRIOR_MATCHES stays at 10: a grid over it changed MAE by less than 0.01."""
+    TEAM_PRIOR_MATCHES is not in the grid: its values are listed next to the constant."""
     prices = price_table(d)
     rows = []
     # The recency grid is centered on the chosen 0.6.
