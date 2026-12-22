@@ -465,6 +465,12 @@ def solve_plan(pool, horizon, weight, start_squad, budget, ft0, chip='NONE', max
             continue
         h[g] = prob.add_variable(f"hits_{g}", lowBound=0, upBound=max_hits, cat='Integer')
         prob += h[g] >= T[g] - F[g] - CHIP_TRANSFER_M * phi[g]   # (1)
+        if max_hits:
+            # Under a cap a hit without a transfer would pay for a free transfer of a later GW, and so
+            # get around the cap. paid = 1 only if T > F, and then h = T - F exactly.
+            paid = prob.add_variable(f"paid_{g}", cat='Binary')
+            prob += h[g] <= max_hits * paid
+            prob += h[g] <= T[g] - F[g] + MAX_FT * (1 - paid)
         obj.append(-weight[g] * HIT_COST * h[g])        # weighted like that GW's points
 
     # Free transfers left for the GW after the horizon, worth FT_END_VALUE weighted points
