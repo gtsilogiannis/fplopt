@@ -1,10 +1,23 @@
-"""The timing script on a team whose chip is already played."""
+"""Saved teams of the backtest (JSON) and the timing script on a team whose chip is already played."""
 import sys
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import backtest_season as B    # noqa: E402
 import bench_chip_solve as T   # noqa: E402
 from fplopt.errors import InputError   # noqa: E402
+
+
+def test_state_round_trip(tmp_path):
+    m = B.Manager()
+    m.squad, m.purchase, m.bank = [3, 4], {3: np.int64(55), 4: 60}, np.int64(12)
+    m.picks, m.banks = {2: [3, 4]}, {2: 12}
+    m.saved = ([3, 5], {3: 55, 5: 70}, 2)
+    m.chips = [{'name': 'freehit', 'event': 2}]
+    B.save_state(m, tmp_path / "s.json")
+    assert vars(B.read_state(tmp_path / "s.json")) == vars(m)
 
 
 def test_a_played_chip_is_skipped(monkeypatch, capsys, tmp_path):

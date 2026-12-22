@@ -33,9 +33,9 @@ Output: one CSV row per GW (points, hits, chip, captain, expected points of the 
 """
 import argparse
 import csv
+import json
 import logging
 import math
-import pickle
 import sys
 import time
 from pathlib import Path
@@ -328,8 +328,7 @@ def simulate(season, lookahead, first_gw, last_gw, chips, time_limit, out_path, 
         if t in save_gws:
             # The team as it is before the deadline of t, so that one GW of this path can be solved
             # again on its own (e.g. to time a Wildcard solve): load_state(season, t, dir)
-            with open(Path(save_dir) / f"state_{season}_gw{t}.pkl", 'wb') as fh:
-                pickle.dump(vars(m), fh)       # the fields only: loadable from any script
+            save_state(m, Path(save_dir) / f"state_{season}_gw{t}.json")
         opts = Options(team_id=1, lookahead=lookahead, write_log=False, time_limit=time_limit,
                        chip_report=(chips == 'advice'),
                        transfer_gain=False,        # the summary's extra solve is not part of the decision
@@ -376,13 +375,30 @@ def simulate(season, lookahead, first_gw, last_gw, chips, time_limit, out_path, 
     return rows
 
 
+def save_state(m, path):
+    """Write the fields of a Manager as JSON (its dicts have GW or player ids as keys)."""
+    with open(path, 'w', encoding='utf-8') as fh:
+        json.dump(vars(m), fh, default=int)         # numpy integers
+
+
+def read_state(path):
+    """The Manager written by save_state."""
+    ids = lambda d: {int(k): v for k, v in d.items()}
+    m = Manager()
+    with open(path, encoding='utf-8') as fh:
+        m.__dict__.update(json.load(fh))
+    m.picks, m.banks, m.purchase = ids(m.picks), ids(m.banks), ids(m.purchase)
+    if m.saved is not None:
+        squad, purchase, bank = m.saved
+        m.saved = (squad, ids(purchase), bank)
+    return m
+
+
 def load_state(season, t, save_dir):
     """(SeasonData, Client) of GW t of a saved path (see --save-gws).
 
     The optimizer sees the same data and team as it did at t in the simulation."""
-    with open(Path(save_dir) / f"state_{season}_gw{t}.pkl", 'rb') as fh:
-        m = Manager()
-        m.__dict__.update(pickle.load(fh))
+    m = read_state(Path(save_dir) / f"state_{season}_gw{t}.json")
     data = SeasonData(season)
     return data, Client(VaastavApi(data, m, t))
 
@@ -424,7 +440,7 @@ def main():
     ap.add_argument('--out', help="CSV with one row per GW (rewritten after every GW)")
     ap.add_argument('--compare', nargs=2, metavar=('A.csv', 'B.csv'))
     ap.add_argument('--save-gws', default='', help="e.g. 8,15,24,33: save the team before these deadlines")
-    ap.add_argument('--save-dir', default='.', help="folder for the saved teams (state_<season>_gw<t>.pkl)")
+    ap.add_argument('--save-dir', default='.', help="folder for the saved teams (state_<season>_gw<t>.json)")
     args = ap.parse_args()
     if args.compare:
         compare(*args.compare)
