@@ -194,38 +194,71 @@ def estimate_gw(pool, q, t, t0, chips_t, budget, max_hits, use_vice, use_bench, 
     return out
 
 
+def best_schedule(est, taken=()):
+    """(total, {chip: GW}) of the best way to play every chip of est ({chip: {gw: estimate}}), one per GW.
+
+    A chip may stay unplayed (0 points). Among equal totals the earlier GWs win."""
+    if not est:
+        return 0.0, {}
+    cp, rest = next(iter(est)), dict(list(est.items())[1:])
+    best = best_schedule(rest, taken)                         # cp not played
+    for t in sorted(est[cp], reverse=True):
+        if t not in taken:
+            v, plan = best_schedule(rest, (*taken, t))
+            if v + est[cp][t] >= best[0] - 1e-9:
+                best = v + est[cp][t], {cp: t, **plan}
+    return best
+
+
 def advise(rep, current_gw):
     """Apply the suggestion rule to the numbers of chip_report.
 
-    A chip is suggested now only if its estimate now is the maximum up to the end of its window
-    and its exact Delta now is positive; with several, the one with the largest exact Delta (one
-    chip per GW). The Wildcard has no estimates after now, so the rule never suggests it; a note
-    is added when it gains more now than the suggested chip.
+    One chip per GW, so the chips are placed together: the schedule with the largest sum of
+    estimates up to the end of each window. A chip is suggested now if a best schedule plays it now
+    and its exact Delta now is positive. When the best GWs differ this is the plain rule "now is
+    the chip's best GW"; when two chips share one, the schedule decides which of them moves. The
+    Wildcard has no estimates after now, so the rule never suggests it; a note is added when it
+    gains more now than the suggested chip.
 
     The rule needs the exact Delta now and an estimate for every GW up to the end of the window.
     A chip that misses any of them (time limit) gets no suggestion at all, neither 'play' nor
     'hold', and is listed in 'incomplete': a rule applied to part of the window could say 'play'
     on one machine and 'hold' on another.
 
-    Returns {'now_ok': [...], 'pick': chip or None, 'also': [...],
-             'holds': [(chip, estimate now or None, best GW, best estimate, window end), ...],
+    Returns {'now_ok': chips that are best now, 'pick': chip or None, 'also': the others of now_ok,
+             'holds': [(chip, estimate now or None, GW of the schedule, its estimate, window end), ...],
+             'shared': (pick, its best GW, estimate there, chips placed there) if the pick is played now
+                       only because its best GW goes to another chip, else None,
              'wc_note': (WC exact, pick exact) or None, 'incomplete': [chip, ...]}."""
     incomplete = [cp for cp in rep['window'] if cp != 'WC' and (
         cp not in rep['exact'] or
         any(t not in rep['est'].get(cp, {}) for t in range(current_gw, rep['window'][cp] + 1)))]
     est_all = {cp: est for cp, est in rep['est'].items() if cp not in incomplete}
-    # The 1e-9 lets an estimate equal to the maximum count as the maximum despite float rounding.
+    later = {cp: {t: v for t, v in est.items() if t > current_gw} for cp, est in est_all.items()}
+    options = [(best_schedule(later), None)]                  # wait with every chip, or play one now
+    for cp, est in est_all.items():
+        if est.get(current_gw) is not None and rep['exact'].get(cp, 0.0) > 0.0:
+            v, plan = best_schedule({c: e for c, e in later.items() if c != cp})
+            options.append(((v + est[current_gw], plan), cp))
+    best = max(v for (v, _), _ in options)
+    # The 1e-9 keeps 'now' ahead of an equal later GW despite float rounding.
+    top = [(plan, cp) for (v, plan), cp in options if v >= best - 1e-9]
+    plan, pick = max(top, key=lambda o: (o[1] is not None, rep['exact'].get(o[1], 0.0)))
     now_ok = [cp for cp, est in est_all.items()
-              if est.get(current_gw) is not None and est[current_gw] >= max(est.values()) - 1e-9
-              and rep['exact'].get(cp, 0.0) > 0.0]
+              if cp == pick or (est.get(current_gw) is not None and rep['exact'].get(cp, 0.0) > 0.0
+                                and est[current_gw] >= max(est.values()) - 1e-9)]
     holds = []
     for cp, est in est_all.items():
         if cp not in now_ok:
-            t_best = max(est, key=est.get)
+            t_best = plan.get(cp) or max(est, key=est.get)    # not in the schedule: its own best GW
             holds.append((cp, est.get(current_gw), t_best, est[t_best], rep['window'][cp]))
-    pick = max(now_ok, key=lambda cp: rep['exact'][cp]) if now_ok else None
+    shared = None
+    if pick is not None:
+        t_own = max(est_all[pick], key=est_all[pick].get)
+        if est_all[pick][t_own] > est_all[pick][current_gw] + 1e-9:
+            shared = (pick, t_own, est_all[pick][t_own], [cp for cp, t in plan.items() if t == t_own])
     wc_note = None
     if pick is not None and pick != 'WC' and rep['exact'].get('WC', float('-inf')) > rep['exact'][pick]:
         wc_note = (rep['exact']['WC'], rep['exact'][pick])
     return {'now_ok': now_ok, 'pick': pick, 'also': [cp for cp in now_ok if cp != pick],
-            'holds': holds, 'wc_note': wc_note, 'incomplete': incomplete}
+            'holds': holds, 'shared': shared, 'wc_note': wc_note, 'incomplete': incomplete}

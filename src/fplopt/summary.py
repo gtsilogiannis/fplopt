@@ -167,6 +167,9 @@ def _chips(r):
     adv = c.advice
     if adv['pick'] is not None:
         res['play'] = {'chip': adv['pick'], 'gain': float(c.exact[adv['pick']])}
+        if adv.get('shared') is not None:                    # played now because another chip needs its best GW
+            _, gw, _, others = adv['shared']
+            res['play']['best_gw'], res['play']['best_gw_taken_by'] = int(gw), list(others)
         res['also'] = list(adv['also'])
     res['hold'] = [{'chip': cp, 'now': None if now is None else float(now), 'best_gw': int(tb), 'best': float(best)}
                    for cp, now, tb, best, _ in adv['holds']]
@@ -195,7 +198,11 @@ def _chip_state(r, ch, cp):
         if cp in c.window or any(st == 'available' and s0 <= g0 <= s1 for x, s0, s1, st in c.sets if x == cp):
             return 'other_chip', "not this gameweek (one chip per gameweek)"
     if ch['play'] is not None and cp == ch['play']['chip']:
-        return 'play', f"play it this gameweek ({signed(ch['play']['gain'])} points)"
+        text = f"play it this gameweek ({signed(ch['play']['gain'])} points)"
+        if ch['play'].get('best_gw_taken_by'):
+            text += (f"; its best gameweek, GW{ch['play']['best_gw']}, goes to "
+                     f"{', '.join(CHIP_NAME[x] for x in ch['play']['best_gw_taken_by'])} (one chip per gameweek)")
+        return 'play', text
     if cp in ch['also']:
         return 'also', f"also good now ({signed(c.exact[cp])} points; one chip per gameweek)"
     for h in ch['hold']:

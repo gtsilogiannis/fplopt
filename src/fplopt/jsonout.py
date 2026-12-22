@@ -65,6 +65,8 @@ def optimize_to_dict(r):
             'suggestion': ({'chip': adv['pick'], 'delta': c.exact[adv['pick']]}
                            if adv.get('pick') is not None else None),
             'also_best_now': list(adv.get('also', [])),
+            'shared_best_gw': ({'chip': adv['shared'][0], 'best_gw': adv['shared'][1], 'best': adv['shared'][2],
+                                'taken_by': list(adv['shared'][3])} if adv.get('shared') is not None else None),
             'holds': [{'chip': cp, 'now': now, 'best_gw': g, 'best': best, 'window_end': end}
                       for cp, now, g, best, end in adv.get('holds', [])],
             'incomplete': list(adv.get('incomplete', [])),

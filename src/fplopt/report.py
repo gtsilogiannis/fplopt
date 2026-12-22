@@ -339,6 +339,10 @@ def print_chips(r, out):
         then = ("Its plan follows." if r.chip_plan is not None
                 else f"Re-run with --chip {pick} for the plan that uses it.")
         p(f">> Suggestion: play {pick} in GW{g0} (exact Delta {c.exact[pick]:+.2f}). {then}")
+        if adv.get('shared') is not None:
+            _, gw, est, others = adv['shared']
+            p(f"   {pick} is estimated higher in GW{gw} ({est:+.1f}), but only one chip can be played there"
+              + (f" and the best schedule gives it to {', '.join(others)}." if others else "."))
         if adv['also']:
             p(f"   Also best now: {', '.join(adv['also'])} (one chip per GW).")
         if adv['wc_note'] is not None:

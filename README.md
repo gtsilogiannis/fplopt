@@ -418,8 +418,10 @@ default 180 s, so the target stays 0.05%.
 For each chip that can be played now: the **exact gain now** = best 3-gameweek plan with the chip
 minus best plan without it (unweighted points, with a bound on the error from both solves), and
 an **estimate** for every later gameweek until the chip expires, made on the squad of the plan.
-A chip is suggested only if its estimate now is the largest until expiry and its exact gain is
-positive. The Wildcard is not estimated after the current gameweek (no one-gameweek proxy exists).
+Only one chip can be played per gameweek, so the chips are placed together: the schedule with the
+largest sum of estimates until they expire. A chip is suggested only if a best schedule plays it now
+and its exact gain is positive; for chips with different best gameweeks this means that now is the
+best one. The Wildcard is not estimated after the current gameweek (no one-gameweek proxy exists).
 
 ### 4. Decision check (`src/fplopt/decision.py`)
 

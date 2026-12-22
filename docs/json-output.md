@@ -205,7 +205,8 @@ Expected points of the current gameweek, unweighted, split into the terms of the
 | `estimates` | array of `{chip, gw, delta}` | estimated one-gameweek gain of the chip in each gameweek up to `window_end`, on the squad of the plan (none for `WC`) |
 | `suggestion` | `{chip, delta}` or null | the suggested chip and its exact gain; `null` = no chip this gameweek |
 | `also_best_now` | array of string | other chips that also pass the rule now (one chip per gameweek) |
-| `holds` | array of `{chip, now, best_gw, best, window_end}` | chips not suggested now: estimate now (`now`, may be `null`) and the gameweek with the best estimate |
+| `holds` | array of `{chip, now, best_gw, best, window_end}` | chips not suggested now: estimate now (`now`, may be `null`), the gameweek the best schedule of all chips gives them (one chip per gameweek) and the estimate there |
+| `shared_best_gw` | object or null | set when the suggested chip has a higher estimate in `best_gw` (`best`), but the best schedule gives that gameweek to the chips in `taken_by` |
 | `incomplete` | array of string | chips with no suggestion at all because the time limit left out their exact gain or an estimate up to `window_end` (the rule is not applied to part of the numbers, so that the suggestion does not depend on the speed of the machine) |
 | `wc_note` | `{wc_delta, suggested_delta}` or null | set when the Wildcard gains more now than the suggested chip |
 | `not_computed` | array of string | parts skipped by the time limit, e.g. `"exact WC"`, `"estimate TC GW12"`, `"estimates from GW16"`. Every number that is given was computed in full (all its solves reached the gap target), so the numbers do not depend on the speed of the machine; a slower machine gives fewer of them |
@@ -457,6 +458,7 @@ lookahead 3; arrays shortened):
     "estimates": [{"chip": "TC", "gw": 8, "delta": 7.315}, {"chip": "TC", "gw": 17, "delta": 7.533}],
     "suggestion": null,
     "also_best_now": [],
+    "shared_best_gw": null,
     "holds": [{"chip": "TC", "now": 7.315, "best_gw": 17, "best": 7.533, "window_end": 19}],
     "incomplete": [],
     "wc_note": null,
