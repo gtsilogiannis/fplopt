@@ -132,6 +132,8 @@ class FplClient:
                 self.stats['cache_hits'] += 1
                 return data
         data = self.get(f"/event/{gw}/live/")
+        if not has_players(data):
+            raise ApiError(f"FPL API: /event/{gw}/live/ has no player data")
         if path is not None:
             self._write_cache(path, gw, event, data)
         return data
@@ -150,7 +152,8 @@ class FplClient:
         try:
             with open(path, encoding='utf-8') as fh:
                 doc = json.load(fh)
-            if doc.get('cache_version') == CACHE_VERSION and doc.get('event_id') == gw:
+            if doc.get('cache_version') == CACHE_VERSION and doc.get('event_id') == gw \
+                    and has_players(doc['data']):
                 return doc['data']
         except FileNotFoundError:
             return None
@@ -195,6 +198,11 @@ class FplClient:
 
     def element_summary(self, player_id):
         return self.get(f"/element-summary/{player_id}/")
+
+
+def has_players(data):
+    """True if a /event/{gw}/live/ reply lists players (it always does, also before the matches)."""
+    return isinstance(data, dict) and isinstance(data.get('elements'), list) and bool(data['elements'])
 
 
 def is_final(event):

@@ -1,0 +1,45 @@
+"""Replies of the FPL API with missing or empty data: a clear ApiError (exit 3), never a plan made of
+zeros or a traceback."""
+import copy
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from fplopt.data import fetch_history
+from fplopt.errors import ApiError
+from fpl_fake import FakeApi, Season, build_manager
+from conftest import FakeClient
+
+
+def client(season, change=None, **kw):
+    """A client whose replies pass through change(path, reply)."""
+    api = FakeApi(season, build_manager(season))
+    if change is not None:
+        real = api.respond
+        api.respond = lambda path: change(path, copy.deepcopy(real(path)))
+    return FakeClient(api, **kw)
+
+
+def history(c, season):
+    return fetch_history(c, season.bootstrap(), season.fixtures, 8)
+
+
+@pytest.mark.parametrize("bad", [{}, [], {'elements': []}])
+def test_empty_live_reply(bad, tmp_path):
+    """An empty reply for a finished gameweek stops the run and is not cached."""
+    season = Season(data_checked=True)
+    with pytest.raises(ApiError, match="/event/1/live/ has no player data"):
+        history(client(season, lambda path, d: bad if '/live/' in path else d, cache_dir=tmp_path), season)
+    assert not (tmp_path / "fpl_live").exists()
+
+
+@pytest.mark.parametrize("bad", [{}, [], {'elements': []}])
+def test_empty_cache_file_is_downloaded_again(bad, tmp_path):
+    season = Season(data_checked=True)
+    event = season.events[0]
+    data = client(season, cache_dir=tmp_path).event_live(1, event)
+    path = tmp_path / "fpl_live" / "event_01_2026-08-15.json"
+    path.write_text(json.dumps(dict(json.loads(path.read_text(encoding='utf-8')), data=bad)), encoding='utf-8')
+    c = client(season, cache_dir=tmp_path)
+    assert c.event_live(1, event) == data and c.api.calls == ['/event/1/live/']
