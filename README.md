@@ -13,7 +13,7 @@ must pass a fixed acceptance criterion on both (see [Validation](#validation)).
 > Not affiliated with the Premier League or Fantasy Premier League. The program reads the public,
 > undocumented FPL API, which can change without notice.
 
-**Status:** version 0.14.1 (before 1.0 the command-line options and the JSON output may still
+**Status:** version 0.15.0 (before 1.0 the command-line options and the JSON output may still
 change). The test suite runs on Linux and Windows with Python 3.12, 3.13 and 3.14 (GitHub
 Actions); weekly runs on real data are made on Linux.
 
@@ -315,8 +315,8 @@ the decision check (with `--check` only) and the chip suggestions. Progress line
 **JSON (`--json`).** Exactly one JSON document on stdout per run, also when the run fails:
 
 ```json
-{"schema_version": "1.0", "engine_version": "0.14.1", "ok": true, "mode": "optimize", ...}
-{"schema_version": "1.0", "engine_version": "0.14.1", "ok": false, "mode": "optimize",
+{"schema_version": "1.0", "engine_version": "0.15.0", "ok": true, "mode": "optimize", ...}
+{"schema_version": "1.0", "engine_version": "0.15.0", "ok": false, "mode": "optimize",
  "error": {"exit_code": 4, "type": "not_found", "message": "..."}, "warnings": []}
 ```
 
