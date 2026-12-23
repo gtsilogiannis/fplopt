@@ -208,8 +208,8 @@ def fit(recency=None, verbose=True):
     t1, e1 = one_match(tr), one_match(te)
     raw_p60 = lambda d: (d['S_60'] / d['W']).values
     ll_raw = (logloss(t1['y60'].values, raw_p60(t1)), logloss(e1['y60'].values, raw_p60(e1)))
-    best_d = min(((logloss(t1['y60'].values, ((t1['S_60'] + a2 * m2) / (t1['W'] + a2)).values), a2, m2)
-                  for a2 in GRID_A for m2 in GRID_M))
+    best_d = min((logloss(t1['y60'].values, ((t1['S_60'] + a2 * m2) / (t1['W'] + a2)).values), a2, m2)
+                 for a2 in GRID_A for m2 in GRID_M)
     _, a2, m2 = best_d
     ll_dir = (best_d[0], logloss(e1['y60'].values, ((e1['S_60'] + a2 * m2) / (e1['W'] + a2)).values))
     ll_c, b, mq = fit_p60(tr, a, m)
@@ -222,8 +222,8 @@ def fit(recency=None, verbose=True):
     res['p60'] = (b, mq)
     # Emin
     mse_raw = (float((((t1['S_min'] / t1['W']) - t1['m']) ** 2).mean()), float((((e1['S_min'] / e1['W']) - e1['m']) ** 2).mean()))
-    best_dm = min(((float(((((t1['S_min'] + a3 * m3) / (t1['W'] + a3)) - t1['m']) ** 2).mean()), a3, m3)
-                   for a3 in GRID_A for m3 in GRID_MU))
+    best_dm = min((float(((((t1['S_min'] + a3 * m3) / (t1['W'] + a3)) - t1['m']) ** 2).mean()), a3, m3)
+                  for a3 in GRID_A for m3 in GRID_MU)
     _, a3, m3 = best_dm
     mse_dir = (best_dm[0], float(((((e1['S_min'] + a3 * m3) / (e1['W'] + a3)) - e1['m']) ** 2).mean()))
     mse_c, c, mu = fit_emin(tr, a, m)

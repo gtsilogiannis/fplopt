@@ -7,7 +7,6 @@ jsonout.py into JSON. Progress and warnings are sent to the 'fplopt' logger as t
 import logging
 import time
 from dataclasses import dataclass, field, replace
-from typing import Optional
 
 import pandas as pd
 
@@ -61,30 +60,30 @@ POSITION_NAME = {1: 'GK', 2: 'DEF', 3: 'MID', 4: 'FWD'}
 class Options:
     """Everything a run depends on besides the API data (the command-line options)."""
     team_id: int
-    ft: Optional[int] = None             # free transfers now; None = rebuilt from the history
+    ft: int | None = None                # free transfers now; None = rebuilt from the history
     chip: str = 'NONE'                   # chip played in the current GW: WC, FH, BB, TC or NONE
     min_chance: int = 75                 # below this chance_of_playing a player counts as out
     lookahead: int = 5                   # gameweeks planned, the current one included
-    override_budget: Optional[float] = None
-    max_hits: Optional[int] = None       # cap on paid transfers per GW; None = no cap
-    explain: Optional[str] = None        # comma-separated web names for the xP breakdown
+    override_budget: float | None = None
+    max_hits: int | None = None          # cap on paid transfers per GW; None = no cap
+    explain: str | None = None           # comma-separated web names for the xP breakdown
     use_vice: bool = True                # vice-captain term in the objective
     use_bench: bool = True               # autosub value of the bench
-    time_limit: Optional[int] = None     # seconds for the whole run; None = SOLVER_TIME_LIMIT (WC: WILDCARD_TIME_LIMIT)
-    solver: Optional[str] = None         # 'highs' (the only solver); None = HiGHS
+    time_limit: int | None = None        # seconds for the whole run; None = SOLVER_TIME_LIMIT (WC: WILDCARD_TIME_LIMIT)
+    solver: str | None = None            # 'highs' (the only solver); None = HiGHS
     chip_report: bool = True             # compute the Chip suggestions section
     write_log: bool = True               # append the predictions to log_path
     log_path: str = PREDICTIONS_FILE
-    check: Optional[str] = None          # decision check: TC, BB, WC, FH or TRANSFERS; None = none
-    check_gw: Optional[int] = None       # GW of that decision; None = the current GW
-    check_captain: Optional[int] = None  # TC: the user's captain (FPL player id)
-    check_out: Optional[list] = None     # TRANSFERS: the players the user sells now (ids)
-    check_in: Optional[list] = None      # TRANSFERS: the players the user buys now (ids), same count
-    check_squad: Optional[list] = None   # WC/FH: the user's 15-man squad of the chip's GW (ids)
+    check: str | None = None             # decision check: TC, BB, WC, FH or TRANSFERS; None = none
+    check_gw: int | None = None          # GW of that decision; None = the current GW
+    check_captain: int | None = None     # TC: the user's captain (FPL player id)
+    check_out: list | None = None        # TRANSFERS: the players the user sells now (ids)
+    check_in: list | None = None         # TRANSFERS: the players the user buys now (ids), same count
+    check_squad: list | None = None      # WC/FH: the user's 15-man squad of the chip's GW (ids)
     transfer_gain: bool = True           # solve 'no transfer now' for the summary (one more solve)
     formations: bool = True              # value every formation of the current GW's squad (--details)
     chip_plan: bool = True               # plan with the suggested chip (TC/BB/FH), one more solve
-    team_prior: Optional[dict] = None    # {team id: (attack, defense)} from another source, relative to the
+    team_prior: dict | None = None       # {team id: (attack, defense)} from another source, relative to the
                                          # league average: the starting point of the team ratings
 
 
@@ -120,15 +119,15 @@ class Transfer:
 class PlanGW:
     """The plan of one gameweek of the horizon."""
     gw: int
-    chip: Optional[str]
-    ft: Optional[int]          # free transfers before this GW's transfers (None = unlimited)
+    chip: str | None
+    ft: int | None             # free transfers before this GW's transfers (None = unlimited)
     ft_unlimited: bool         # first deadline of the team, Wildcard or Free Hit
     transfers: list            # [Transfer], sales and buys paired by position
     hits: int
     captain_id: int
     captain_name: str
-    vice_id: Optional[int]
-    vice_name: Optional[str]
+    vice_id: int | None
+    vice_name: str | None
     squad: list                # 15 player ids
     xi: list                   # 11 player ids
     bench: list                # bench order: GK first, then outfield slots 1-3
@@ -143,7 +142,7 @@ class ExpectedPoints:
     autosubs: float
     hits: int                  # points deducted (4 per hit)
     total: float
-    bench_weights: Optional[list] = None   # [b1, b2, b3] = P(bench slot k is used); None with BB
+    bench_weights: list | None = None      # [b1, b2, b3] = P(bench slot k is used); None with BB
 
 
 @dataclass
@@ -152,7 +151,7 @@ class SolverInfo:
     seconds: float
     passes: int
     proven: bool               # stopped by the gap target, not by the time limit
-    gap: Optional[float]       # weighted points; None = bound unknown
+    gap: float | None          # weighted points; None = bound unknown
     objective: float           # weighted over the horizon, hits included
     beta_change: float
 
@@ -167,9 +166,9 @@ class ChipSection:
     exact: dict = field(default_factory=dict)      # {chip: Delta now}
     error: dict = field(default_factory=dict)      # {chip: bound on the error of Delta now}
     estimates: dict = field(default_factory=dict)  # {chip: {gw: estimated Delta}}
-    advice: Optional[dict] = None                  # chips.advise()
+    advice: dict | None = None                     # chips.advise()
     not_computed: list = field(default_factory=list)
-    seconds: Optional[float] = None
+    seconds: float | None = None
 
 
 @dataclass
@@ -183,8 +182,8 @@ class ChipPlan:
     squad: list = field(default_factory=list)       # [SquadRow] of the current GW
     plan: list = field(default_factory=list)        # [PlanGW] over the horizon
     sales_now: list = field(default_factory=list)   # [(id, name, selling price, available)]
-    expected_now: Optional[ExpectedPoints] = None
-    solver: Optional[SolverInfo] = None
+    expected_now: ExpectedPoints | None = None
+    solver: SolverInfo | None = None
     seconds: float = 0.0
 
 
@@ -193,12 +192,12 @@ class DecisionSection:
     """Decision check: the user's decision against the main plan (decision.py)."""
     chip: str
     gw: int
-    captain_id: Optional[int]
-    captain_name: Optional[str]
+    captain_id: int | None
+    captain_name: str | None
     status: str                # computed | not_computed (time limit) | invalid (a rule of the game)
     violations: list = field(default_factory=list)   # [{'code', 'message'}] when status is invalid
     notes: list = field(default_factory=list)        # [{'code', 'message'}]: facts the user should see
-    result: Optional[dict] = None                    # decision.check_decision(); None when invalid
+    result: dict | None = None                       # decision.check_decision(); None when invalid
     names: dict = field(default_factory=dict)        # {player id: web_name} for the two plans
     verdict: list = field(default_factory=list)      # decision.verdict() codes; [] = no verdict
     transfers_out: list = field(default_factory=list)  # TRANSFERS: the user's sales (ids)
@@ -215,8 +214,8 @@ class ExplainEntry:
     pos_id: int
     price: float
     source: str
-    chance: Optional[int]
-    minutes_model: Optional[dict]   # Papp, P60, Emin (shrunk) and raw_*, Wapp, minutes_total, price_factor
+    chance: int | None
+    minutes_model: dict | None      # Papp, P60, Emin (shrunk) and raw_*, Wapp, minutes_total, price_factor
     per90: list                     # [(stat, value per 90)]
     components: dict                # {component: points} in the current GW
     ep_next: float
@@ -232,7 +231,7 @@ class EngineState:
     weights: dict
     start_squad: list
     budget: float
-    ft0: Optional[int]
+    ft0: int | None
     players: list
     chip_plans: dict = field(default_factory=dict)   # {chip or 'NONE': GW-t0 plan of the exact Delta solves}
 
@@ -246,11 +245,11 @@ class OptimizeResult:
     history_gws: list               # finished GWs the model learned from
     history_rows: int
     gw_fixtures: list               # [(gw, [blank teams], [double teams])] where any
-    ft: Optional[int]
+    ft: int | None
     ft_source: str                  # history | override | unlimited
-    ft_rebuilt: Optional[int]       # value rebuilt from the history (also when --ft is given)
+    ft_rebuilt: int | None          # value rebuilt from the history (also when --ft is given)
     budget: float
-    squad_value: Optional[float]    # selling value of the current squad (None at GW1)
+    squad_value: float | None       # selling value of the current squad (None at GW1)
     bank: float
     budget_source: str              # computed | override | default (GW1)
     squad: list                     # [SquadRow], XI by position then the bench in its order
@@ -262,18 +261,18 @@ class OptimizeResult:
     fallback_players: int           # players using FPL's ep_next
     explain: list                   # [ExplainEntry]
     explain_not_found: list
-    log_written: Optional[str]      # path of the predictions log, None if not written
+    log_written: str | None         # path of the predictions log, None if not written
     warnings: list                  # [{'code', 'message'}]
     timings: dict                   # data_s, solve_s, chips_s, total_s
     api_stats: dict                 # requests, retries, cache_hits, cache_writes of the client
     state: EngineState = field(repr=False, default=None)
-    decision: Optional[DecisionSection] = None     # --check; None without it
+    decision: DecisionSection | None = None        # --check; None without it
     # Facts for the plain-English summary (summary.py)
-    deadline: Optional[str] = None                 # deadline of the current GW as the API gives it (UTC)
-    squad_value_high: Optional[float] = None       # upper bound of the squad's selling value; None = exact
-    no_transfer: Optional[dict] = None             # decision.transfer_gain(); None = not computed
+    deadline: str | None = None                    # deadline of the current GW as the API gives it (UTC)
+    squad_value_high: float | None = None          # upper bound of the squad's selling value; None = exact
+    no_transfer: dict | None = None                # decision.transfer_gain(); None = not computed
     formations: list = field(default_factory=list)  # chips.formation_values() for the current GW; [] = none
-    chip_plan: Optional[ChipPlan] = None           # plan with the suggested chip; None = no suggestion
+    chip_plan: ChipPlan | None = None              # plan with the suggested chip; None = no suggestion
 
 
 def optimize(client, opts):

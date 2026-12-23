@@ -76,8 +76,8 @@ if __name__ == '__main__':
     print(f"\nfit on 2024-25: a = {a}, m = {m}, logloss {ll:.4f} "
           f"(no shrinkage: {logloss(tr, 1e-9, 0.5):.4f})")
     print(f"check on 2025-26: logloss {logloss(te, a, m):.4f} (no shrinkage {logloss(te, 1e-9, 0.5):.4f})")
-    best2 = min(((logloss(te, a2, m2), a2, round(float(m2), 2)) for a2 in (0.1, 0.15, 0.2, 0.3, 0.4, 0.6)
-                 for m2 in np.arange(0.2, 0.81, 0.05)))
+    best2 = min((logloss(te, a2, m2), a2, round(float(m2), 2)) for a2 in (0.1, 0.15, 0.2, 0.3, 0.4, 0.6)
+                for m2 in np.arange(0.2, 0.81, 0.05))
     print(f"best on 2025-26 alone: a = {best2[1]}, m = {best2[2]}, logloss {best2[0]:.4f}")
     report(te, p_of(te, a, m), f"2025-26 with shrinkage a={a}, m={m} (fitted on 2024-25)")
     for ps, dp in te.groupby('pos'):

@@ -16,7 +16,7 @@ import logging
 import os
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import requests
@@ -188,7 +188,7 @@ class FplClient:
         Windows), so an interrupted run never leaves a half-written file. A cache that cannot be
         written only costs time, so failures are warnings."""
         doc = {'cache_version': CACHE_VERSION, 'event_id': gw, 'deadline_time': event['deadline_time'],
-               'fetched_at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'data': data}
+               'fetched_at': datetime.now(UTC).isoformat(timespec='seconds'), 'data': data}
         tmp = None
         try:
             path.parent.mkdir(parents=True, exist_ok=True)

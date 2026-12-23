@@ -14,7 +14,7 @@ same plan, objective and Deltas). They are checked against their guarantee inste
 Slow (about 1.5 minutes): pytest -m slow"""
 import io
 import re
-from datetime import timezone
+from datetime import UTC
 from pathlib import Path
 
 import pytest
@@ -58,7 +58,7 @@ def test_full_run_equals_reference(fake_client, messages, tmp_path):
     assert mask(messages()) == mask(golden_log)
     # The plain-English summary of the same run; the deadline in UTC, so that the reference
     # does not depend on the time zone of the machine. Rounded numbers: not masked.
-    summary = build_summary(result, timezone.utc)['text']
+    summary = build_summary(result, UTC)['text']
     assert summary == GOLDEN_SUMMARY.read_text(encoding='utf-8').splitlines()
 
     # The same numbers as data (what --json returns)
