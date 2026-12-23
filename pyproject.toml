@@ -41,3 +41,14 @@ markers = [
     "slow: long solver runs on the synthetic season (deselected by default; run with: pytest -m slow)",
 ]
 addopts = "-m 'not slow'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# scripts and tests import their own modules by name; without this they are sorted as third-party
+src = ["src", "scripts", "tests"]
+
+[tool.ruff.lint]
+# Imports after a sys.path change (E402), syntax errors, unused names, import order, old syntax,
+# likely bugs, unused noqa. Not selected: E501 (long lines) and E702 (toy_pool(); fill(...) in tests).
+select = ["E4", "E9", "F", "I", "UP", "B", "RUF100"]
