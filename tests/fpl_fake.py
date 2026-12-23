@@ -65,7 +65,7 @@ class Season:
             order = TEAMS[:]
             random.Random(g).shuffle(order)
             for a, b in zip(order[::2], order[1::2]):
-                self.fixtures.append({'event': g, 'team_h': a, 'team_a': b, 'finished': g < CUR})
+                self.fixtures.append({'id': len(self.fixtures) + 1, 'event': g, 'team_h': a, 'team_a': b, 'finished': g < CUR})
 
     def price(self, pid, g):
         return self.path[pid][g - 1]
@@ -182,7 +182,10 @@ class FakeApi:
         if path.startswith('/element-summary/'):
             p = int(path.split('/')[2])
             dl = {e['id']: pd.Timestamp(e['deadline_time']) for e in s.events}
-            return {'history': [{'round': g, 'value': s.price(p, g),
+            team = next(e['team'] for e in s.elements if e['id'] == p)
+            match = {f['event']: f for f in s.fixtures if team in (f['team_h'], f['team_a'])}
+            return {'history': [{'round': g, 'value': s.price(p, g), 'fixture': match[g]['id'],
+                                 'was_home': match[g]['team_h'] == team,
                                  'kickoff_time': (dl[g] + pd.Timedelta(days=1)).isoformat()} for g in range(1, CUR)]}
         if path.startswith('/entry/') and path.count('/') == 3:
             g0 = m['current'][0]['event']

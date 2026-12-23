@@ -77,7 +77,7 @@ class SeasonData:
                       for i, s, n in zip(teams['id'], teams['short_name'], teams['name'])]
         fx = fx[fx['event'].notna()].copy()
         fx['kickoff'] = pd.to_datetime(fx['kickoff_time'], utc=True)
-        self.fixtures = [{'event': int(r.event), 'team_h': int(r.team_h), 'team_a': int(r.team_a),
+        self.fixtures = [{'id': int(r.id), 'event': int(r.event), 'team_h': int(r.team_h), 'team_a': int(r.team_a),
                           'kickoff': r.kickoff} for r in fx.itertuples()]
         # [assumption] The deadline of GW g is 90 minutes before its first kickoff.
         self.deadline = {g: k - pd.Timedelta(minutes=90) for g, k in fx.groupby('event')['kickoff'].min().items()}
@@ -242,7 +242,7 @@ class VaastavApi:
         if path == '/bootstrap-static/':
             return self.bootstrap()
         if path == '/fixtures/':
-            return [{'event': f['event'], 'team_h': f['team_h'], 'team_a': f['team_a'],
+            return [{'id': f['id'], 'event': f['event'], 'team_h': f['team_h'], 'team_a': f['team_a'],
                      'finished': f['event'] < t} for f in d.fixtures]
         if path.startswith('/event/') and path.endswith('/live/'):
             return {'elements': d.live[int(path.split('/')[2])]}
@@ -257,7 +257,8 @@ class VaastavApi:
         if path.startswith('/element-summary/'):
             pid = int(path.split('/')[2])
             rows = d.d[(d.d['element'] == pid) & (d.d['GW'] < t)]
-            return {'history': [{'round': int(r.GW), 'value': int(r.value), 'kickoff_time': r.kickoff.isoformat()}
+            return {'history': [{'round': int(r.GW), 'value': int(r.value), 'kickoff_time': r.kickoff.isoformat(),
+                                 'fixture': int(r.fixture), 'was_home': bool(r.was_home)}
                                 for r in rows.itertuples()]}
         if path.startswith('/entry/') and path.count('/') == 3:
             g0 = m.current[0]['event'] if m.current else t

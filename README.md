@@ -369,8 +369,8 @@ The xP of player *i* in a match is a sum of components, each one
 - A **double gameweek** adds the xP of both matches; a **blank** gives 0. FPL's
   `chance_of_playing` scales the current gameweek. A player below `--min-chance` gets 0 in the
   current gameweek; later, 0 only in matches before the return date in FPL's news ("Suspended until
-  30 Dec"), or, without a date, his xP times that percentage (0 for an unknown return). Players with no data at their current club yet
-  (e.g. new signings) use FPL's `ep_next` instead of the model.
+  30 Dec"), or, without a date, his xP times that percentage (0 for an unknown return). Players
+  with no data at their current club yet (e.g. new signings) use FPL's `ep_next` instead of the model.
 
 Every constant in the file is labeled `[measured]`, `[fitted]`, `[tuned]` or `[assumption]`,
 with the data it came from.

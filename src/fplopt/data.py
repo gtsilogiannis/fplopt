@@ -95,6 +95,32 @@ def later_share(chance, back, kickoff):
     return chance / 100.0
 
 
+def correct_past_clubs(client, hist, start_gw_of, all_fixtures):
+    """hist with the real club in the GWs a player played before he joined his current one.
+
+    The live endpoint has no club, so fetch_history gives every past GW to the current club. The
+    history of each player who moved within the league (one request each) says which match he
+    played; his minutes, xG and xGC then count for the club he played for."""
+    if hist.empty or not start_gw_of:
+        return hist
+    before = (hist['minutes'] > 0) & (hist['gw'] < hist['element'].map(start_gw_of).fillna(0))
+    match_of = {f['id']: f for f in all_fixtures if 'id' in f}
+    hist = hist.copy()
+    for pid in hist.loc[before, 'element'].unique():
+        club = {}
+        for h in client.element_summary(int(pid))['history']:
+            f = match_of.get(h['fixture'])
+            if f is not None:
+                club[h['round']] = f['team_h'] if h['was_home'] else f['team_a']
+        for i in hist.index[before & (hist['element'] == pid)]:
+            gw = hist.at[i, 'gw']
+            if gw in club:
+                hist.at[i, 'team'] = club[gw]
+                hist.at[i, 'n_matches'] = sum(f['event'] == gw and club[gw] in (f['team_h'], f['team_a'])
+                                              for f in all_fixtures)
+    return hist
+
+
 def fetch_history(client, bootstrap, all_fixtures, current_gw):
     """Per-(player, GW) stats of every finished gameweek before current_gw.
 
