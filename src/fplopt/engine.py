@@ -63,6 +63,8 @@ class Options:
     transfer_gain: bool = True           # solve 'no transfer now' for the summary (one more solve)
     formations: bool = True              # value every formation of the current GW's squad (--details)
     chip_plan: bool = True               # plan with the suggested chip (TC/BB/FH), one more solve
+    team_prior: Optional[dict] = None    # {team id: (attack, defense)} from another source, relative to the
+                                         # league average: the starting point of the team ratings
 
 
 @dataclass
@@ -305,7 +307,8 @@ def _optimize(client, opts, warnings):
         log.warning("[WARNING] deadline_time / team_join_date missing; minutes model uses all GWs.",
                     extra={'code': 'join_dates_missing'})
         start_gw_of = None
-    feats, team_rating, league_xg = xpm.build_features(hist, pos_of, current_gw, price_of, start_gw_of)
+    feats, team_rating, league_xg = xpm.build_features(hist, pos_of, current_gw, price_of, start_gw_of,
+                                                        team_prior=opts.team_prior)
     # A GW that is not final yet (bonus points or corrections pending) is missing from hist. The
     # ages stay calendar ages, so W is smaller and the minutes model shrinks more toward its
     # prior; this is intended and only reported here.

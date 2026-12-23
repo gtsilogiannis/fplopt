@@ -200,7 +200,7 @@ def shrink_minutes(W, S_app, S_60, S_min):
     return papp, papp * q60, papp * mu
 
 
-def build_features(hist, pos_of, gw_now, price_of=None, start_gw_of=None):
+def build_features(hist, pos_of, gw_now, price_of=None, start_gw_of=None, team_prior=None):
     """Build the model inputs from the per-(player, GW) history before gw_now.
 
     Returns (feats, teams, L):
@@ -212,6 +212,8 @@ def build_features(hist, pos_of, gw_now, price_of=None, start_gw_of=None):
 
     price_of:    {player_id: price in GBPm}; None: plain position mean (exponent ignored).
     start_gw_of: {player_id: first GW at his current club} (see first_gw_at_club); None: all GWs.
+    team_prior:  {team: (attack, defense)}, the ratings its pseudo-matches are played at, relative to
+                 the league average (1.0; a lower defense is better); None or a missing team: 1.0.
     Players with no GW in the minutes model are not in feats; the caller uses FPL's ep_next.
     """
     h = hist[(hist['gw'] < gw_now) & (hist['n_matches'] > 0)]   # blanks carry no information
@@ -226,8 +228,9 @@ def build_features(hist, pos_of, gw_now, price_of=None, start_gw_of=None):
     k = TEAM_PRIOR_MATCHES
     teams = {}
     for t, r in h.groupby('team')[['xg', 'xgc', 'minutes']].sum().iterrows():
-        xgf = 990.0 * (r['xg'] + L * k) / (r['minutes'] + 990.0 * k)          # + k average matches
-        xga = 90.0 * (r['xgc'] + 11.0 * L * k) / (r['minutes'] + 990.0 * k)
+        att0, def0 = (team_prior or {}).get(t, (1.0, 1.0))                    # + k matches at the prior
+        xgf = 990.0 * (r['xg'] + L * k * att0) / (r['minutes'] + 990.0 * k)
+        xga = 90.0 * (r['xgc'] + 11.0 * L * k * def0) / (r['minutes'] + 990.0 * k)
         teams[t] = {'att': xgf / L, 'def': xga / L}   # 1.0 = league average
 
     # Per-90 rates with shrinkage: rate = (stat + K*prior) / (minutes + K),
