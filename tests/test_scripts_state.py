@@ -5,9 +5,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import backtest_season as B  # noqa: E402
-import bench_chip_solve as T  # noqa: E402
-from fplopt.errors import InputError  # noqa: E402
+import backtest_season as B
+import bench_chip_solve as T
+from fplopt.errors import InputError
 
 
 def test_state_round_trip(tmp_path):

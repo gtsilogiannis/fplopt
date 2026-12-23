@@ -34,8 +34,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import backtest_season as B  # noqa: E402
-from fplopt.engine import Options, optimize  # noqa: E402
+import backtest_season as B
+from fplopt.engine import Options, optimize
 
 RULE_CHIPS = ('TC', 'BB', 'FH')                               # chips the rules decide
 WINDOWS = [(2, 19), (20, 38)]                                 # 2026/27 sets (GW1 is not simulated)

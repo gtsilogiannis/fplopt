@@ -215,7 +215,7 @@ def fit(recency=None, verbose=True):
     ll_c, b, mq = fit_p60(tr, a, m)
     ll_cte = logloss(e1['y60'].values, p60_cond(e1, a, m, b, mq).values)
     if verbose:
-        print(f"\n[P(60+)] log-loss (single-match GWs)  fit season / test season")
+        print("\n[P(60+)] log-loss (single-match GWs)  fit season / test season")
         print(f"   raw                      : {ll_raw[0]:.4f} / {ll_raw[1]:.4f}")
         print(f"   direct shrinkage a={a2}, m={m2}: {ll_dir[0]:.4f} / {ll_dir[1]:.4f}")
         print(f"   conditional  P60 = Papp* x q60*, b={b}, m_q={mq}: {ll_c:.4f} / {ll_cte:.4f}")
@@ -229,7 +229,7 @@ def fit(recency=None, verbose=True):
     mse_c, c, mu = fit_emin(tr, a, m)
     mse_cte = float(((emin_cond(e1, a, m, c, mu) - e1['m']) ** 2).mean())
     if verbose:
-        print(f"\n[Emin] MSE of minutes (single-match GWs)  fit season / test season")
+        print("\n[Emin] MSE of minutes (single-match GWs)  fit season / test season")
         print(f"   raw                      : {mse_raw[0]:.2f} / {mse_raw[1]:.2f}")
         print(f"   direct shrinkage a={a3}, mean={m3}: {mse_dir[0]:.2f} / {mse_dir[1]:.2f}")
         print(f"   conditional  Emin = Papp* x mu*, c={c}, mu={mu}: {mse_c:.2f} / {mse_cte:.2f}")

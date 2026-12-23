@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from check_congestion import normalise  # noqa: E402
-from fixtures_txt import parse  # noqa: E402  (import after the path change)
+from check_congestion import normalise
+from fixtures_txt import parse
 
 SAMPLE = """\
 = English FA Cup 2024/25
