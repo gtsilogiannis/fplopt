@@ -404,7 +404,12 @@ def _optimize(client, opts, warnings):
         # all season without playing stays in the model (P(appear) near 0).
         source = 'model' if f is not None else 'FPL ep'
         n_next = n_matches.get((team, current_gw), 0)
-        fallback_per_match = ep_next / n_next if n_next > 0 else float(p.get('points_per_game') or 0.0)
+        # ep_next already contains the chance of playing (measured: with 75% it is 0.75 of the form), so
+        # it is taken out here and applied once below, to the next GW only.
+        if n_next > 0 and chance != 0:
+            fallback_per_match = ep_next / n_next / (1.0 if chance is None else chance / 100.0)
+        else:
+            fallback_per_match = float(p.get('points_per_game') or 0.0)
 
         # xp_gw[g] = sum of match_xp over the team's matches in GW g.
         xp_gw = {g: 0.0 for g in ext_gws}
