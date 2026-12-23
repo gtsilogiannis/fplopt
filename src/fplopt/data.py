@@ -6,7 +6,6 @@ from datetime import date
 import pandas as pd
 
 from .errors import ApiError, UserActionError
-from .predictions import season_of
 from .xp_model import HIST_COLS, HIST_STATS
 
 # Without these the model has no attack and no defense: the run stops instead of using 0.
@@ -50,27 +49,6 @@ def build_fixture_map(current_gw, max_gw_lookahead, all_fixtures):
         team_fixtures[f['team_h']].append({'opp': f['team_a'], 'is_home': True, 'gw': gw, 'kickoff': kickoff})
         team_fixtures[f['team_a']].append({'opp': f['team_h'], 'is_home': False, 'gw': gw, 'kickoff': kickoff})
     return team_fixtures
-
-
-def previous_season(events):
-    """'2025-26' during 2026/27, from the deadline of the first gameweek; None if it is missing."""
-    season = season_of(events)
-    if season is None:
-        return None
-    year = int(season[:4])
-    return f"{year - 1}-{year % 100:02d}"
-
-
-def fetch_last_season(client, bootstrap):
-    """{player id: {'minutes', 'xg', 'xa'}} of the previous season, or None (no codes, no dates, no file)."""
-    season = previous_season(bootstrap['events'])
-    codes = {p['id']: p['code'] for p in bootstrap['elements'] if 'code' in p}
-    if season is None or not codes:
-        return None
-    totals = client.season_totals(season)
-    if totals is None:
-        return None
-    return {pid: totals[code] for pid, code in codes.items() if code in totals}
 
 
 def appearances(entry, minutes, n_matches):

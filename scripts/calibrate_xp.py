@@ -10,14 +10,12 @@ Usage (from the repository root; downloads into data_cache/):
   python scripts/calibrate_xp.py --season 2024-25 --tune     # grid search of the [tuned] constants (60 parameter sets)
 """
 import argparse
-import inspect
 import itertools
 import os
 import numpy as np
 import pandas as pd
 import requests
 from fplopt import xp_model as F
-from fplopt.api import parse_season_totals
 
 DATA_URL = "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data/{season}/{path}"
 CACHE_DIR = "data_cache"
@@ -38,15 +36,6 @@ def download(season, path):
             fh.write(r.content)
         os.replace(tmp, local)
     return local
-
-
-def last_season(season):
-    """{player id in season: {'minutes', 'xg', 'xa'}} of the season before, matched by the player's code."""
-    year = int(season[:4])
-    with open(download(f"{year - 1}-{year % 100:02d}", 'players_raw.csv'), encoding='utf-8') as fh:
-        totals = parse_season_totals(fh.read())
-    raw = pd.read_csv(download(season, 'players_raw.csv'))
-    return {int(pid): totals[code] for pid, code in zip(raw['id'], raw['code']) if code in totals}
 
 
 def load(season):
@@ -79,7 +68,6 @@ def load(season):
     ep['gw'] += 1
     hist = hist.merge(ep.rename(columns={'xP': 'fpl_ep'}), on=['element', 'gw'], how='left')
     hist.attrs['start_gw_of'] = start_gw_of
-    hist.attrs['last_season'] = last_season(season)
     return d, hist, pos_of
 
 
@@ -92,9 +80,6 @@ def price_table(d):
 def predict(d, hist, pos_of, gws, prices=None):
     prices = prices if prices is not None else price_table(d)
     start_all = hist.attrs.get('start_gw_of', {})
-    # A baseline of check_acceptance.py can be a version from before the previous season was used.
-    more = ({'last_season': hist.attrs.get('last_season')}
-            if 'last_season' in inspect.signature(F.build_features).parameters else {})
     # pandas deep-copies DataFrame.attrs into every table or row derived from it (filter, groupby, .loc,
     # iterrows), so the 700-entry dict above would be copied about 87,000 times per predict. A shallow copy
     # without attrs gives the same values (measured on 2024/25: 3.1 s instead of 18.9 s per predict).
@@ -104,7 +89,7 @@ def predict(d, hist, pos_of, gws, prices=None):
     for gw in gws:
         # A join date after this GW was not known yet at that time.
         start = {k: v for k, v in start_all.items() if v <= gw}
-        feats, teams, L = F.build_features(hist, pos_of, gw, prices.get(gw), start, **more)
+        feats, teams, L = F.build_features(hist, pos_of, gw, prices.get(gw), start)
         comp = {}
         for r in d[d['gw'] == gw].itertuples():
             f = feats.get(r.element)
@@ -238,7 +223,7 @@ def tune(d, hist, pos_of):
     prices = price_table(d)
     rows = []
     # The recency grid is centered on the chosen 0.6.
-    for rec, kp, b in itertools.product([0.5, 0.6, 0.7], [600, 900, 1200, 2400], [0.0, 0.5, 1.0, 1.5, 2.0]):
+    for rec, kp, b in itertools.product([0.5, 0.6, 0.7], [300, 600, 1200, 2400], [0.0, 0.5, 1.0, 1.5, 2.0]):
         F.MINUTES_RECENCY, F.PLAYER_PRIOR_MINUTES, F.PRICE_PRIOR_EXPONENT = rec, kp, b
         rmse, n = score(predict(d, hist, pos_of, range(2, 39), prices))
         rows.append((rec, kp, b, rmse))

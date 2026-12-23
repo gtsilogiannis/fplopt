@@ -91,18 +91,9 @@ P60_PRIOR_MEAN = 0.8        # m_q [fitted]
 MIN_PRIOR_WEIGHT = 0.4      # c [fitted]
 MIN_PRIOR_MEAN = 80.0       # m_mu [fitted] minutes, given that he appears
 # [tuned] Pseudo-minutes of the prior added to each player's per-90 rates, so that a player
-# with few minutes is pulled to his prior. Value chosen by the selection rule below.
-PLAYER_PRIOR_MINUTES = 1200.0
-# The prior of these rates also uses the player's previous Premier League season:
-#     prior = (last season's total + K_last * price prior) / (last season's minutes + K_last)
-# Only xG and xA: with bonus, saves and cards too, RMSE got worse in 2025/26 (the bonus rules changed).
-LAST_SEASON_STATS = ('xg', 'xa')
-# [tuned] K_last, together with PLAYER_PRIOR_MINUTES (K). RMSE 2024/25 / 2025/26 and gap 2024/25:
-#   not used, K=600: 2.5314/2.4950, -0.6
-#   K=600,  K_last=300: 2.5268/2.4940, -2.9     K=600,  K_last=600: 2.5270/2.4934, -2.9
-#   K=900,  K_last=600: 2.5272/2.4935, -2.4     K=1200, K_last=600: 2.5278/2.4939, -1.8
-# Chosen on 2024/25 by the selection rule below; the gap of 2025/26 falls from +7.8 to +5.9.
-LAST_SEASON_PRIOR_MINUTES = 600.0
+# with few minutes is pulled to his prior. Grid {300, 600, 1200, 2400}; value chosen by the
+# selection rule below.
+PLAYER_PRIOR_MINUTES = 600.0
 # [tuned] Pseudo-matches of the league average added to each team's xG for and against.
 # RMSE 2024/25 / 2025/26: 10: 2.5361/2.4996, 7: 2.5342/2.4977, 5: 2.5328/2.4963, 4: 2.5321/2.4956,
 #   3: 2.5314/2.4950, 2: 2.5309/2.4948, 1: 2.5306/2.4960. Chosen on 2024/25: the strongest prior
@@ -116,8 +107,7 @@ TEAM_PRIOR_MATCHES = 3.0
 PRICE_PRIOR_STATS = ['xg', 'xa', 'bonus']
 # [tuned] Grid {0, 0.5, 1, 1.5, 2}. Selection rule for PLAYER_PRIOR_MINUTES (K) and this
 # exponent (b), on 2024/25 only: among settings within 0.005 RMSE of the best, the smallest
-# |predicted - actual| of the best XI + captain; 2025/26 is the check. The numbers below are from
-# before the previous season was part of the prior.
+# |predicted - actual| of the best XI + captain; 2025/26 is the check.
 # 2024/25: best RMSE 2.5352 (K=300, b=2.0); chosen K=600, b=2.0: RMSE 2.5364, gap +0.2.
 # 2025/26: RMSE 2.4996 (2.5064 without the minutes shrinkage), gap +7.2 (+5.9 without it;
 # paired difference +1.26 +/- 1.13, within the acceptance tolerance of check_acceptance.py).
@@ -210,7 +200,7 @@ def shrink_minutes(W, S_app, S_60, S_min):
     return papp, papp * q60, papp * mu
 
 
-def build_features(hist, pos_of, gw_now, price_of=None, start_gw_of=None, team_prior=None, last_season=None):
+def build_features(hist, pos_of, gw_now, price_of=None, start_gw_of=None, team_prior=None):
     """Build the model inputs from the per-(player, GW) history before gw_now.
 
     Returns (feats, teams, L):
@@ -224,8 +214,6 @@ def build_features(hist, pos_of, gw_now, price_of=None, start_gw_of=None, team_p
     start_gw_of: {player_id: first GW at his current club} (see first_gw_at_club); None: all GWs.
     team_prior:  {team: (attack, defense)}, the ratings its pseudo-matches are played at, relative to
                  the league average (1.0; a lower defense is better); None or a missing team: 1.0.
-    last_season: {player_id: {'minutes', 'xg', 'xa'}}, his totals of the previous season; None or a
-                 missing player: the price-dependent prior alone.
     Players with no GW in the minutes model are not in feats; the caller uses FPL's ep_next.
     """
     h = hist[(hist['gw'] < gw_now) & (hist['n_matches'] > 0)]   # blanks carry no information
@@ -283,12 +271,8 @@ def build_features(hist, pos_of, gw_now, price_of=None, start_gw_of=None, team_p
         # Unknown price (or b = 0): factor 1, the plain position mean
         s = r['pb'] / pb_mean[pos] if (pd.notna(r['pb']) and pos in pb_mean) else 1.0
         f['price_factor'] = s
-        last = (last_season or {}).get(el)
         for c in STAT_COLS:
             target = prior[pos][c] * (s if c in PRICE_PRIOR_STATS else 1.0)
-            if last is not None and c in LAST_SEASON_STATS:
-                target = ((last[c] + LAST_SEASON_PRIOR_MINUTES * target)
-                          / (last['minutes'] + LAST_SEASON_PRIOR_MINUTES))
             f[c + '90'] = 90.0 * (r[c] + kp * target) / (r['minutes'] + kp)
         feats[el] = f
     return feats, teams, L

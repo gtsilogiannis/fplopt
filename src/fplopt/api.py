@@ -11,8 +11,6 @@ respected). A 404 or any other 4xx is not retried: asking again gives the same a
 The per-gameweek live data (/event/{gw}/live/, the input of the xP model) of FINAL gameweeks
 can be kept on disk (cache_dir) and read from there in later runs; see event_live().
 """
-import csv
-import io
 import json
 import logging
 import os
@@ -28,9 +26,6 @@ from .errors import ApiError, NotFoundError
 log = logging.getLogger(__name__)
 
 FPL_API = "https://fantasy.premierleague.com/api"
-# Season totals of every player of a past season, one CSV file per season
-SEASON_TOTALS_URL = "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data/{season}/players_raw.csv"
-SEASON_TOTALS_FIELDS = {'minutes': 'minutes', 'xg': 'expected_goals', 'xa': 'expected_assists'}
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 }
@@ -161,28 +156,6 @@ class FplClient:
             self._write_cache(path, gw, event, data)
         return data
 
-    def season_totals(self, season):
-        """{player code: {'minutes', 'xg', 'xa'}} of a completed season ('2025-26'); None if not available.
-
-        The code is the player's number across seasons. The file is kept in the cache folder. The
-        plan can be made without it, so a failure is a warning."""
-        path = self.cache_dir.parent / f"season_totals_{season}.csv" if self.cache_dir else None
-        url = SEASON_TOTALS_URL.format(season=season)
-        try:
-            if path is not None and path.is_file() and not self.refresh_cache:
-                return parse_season_totals(path.read_text(encoding='utf-8'))
-            response = self.session.get(url, timeout=TIMEOUT)
-            response.raise_for_status()
-            response.encoding = 'utf-8'
-            totals = parse_season_totals(response.text)
-        except (requests.exceptions.RequestException, OSError, ValueError, KeyError) as e:
-            log.warning(f"[WARNING] No statistics of season {season} ({type(e).__name__}: {e}); the xP uses "
-                        f"this season only", extra={'code': 'last_season_missing'})
-            return None
-        if path is not None:
-            self._write_file(path, response.text)
-        return totals
-
     # Cache of the live data of final gameweeks
     def _cache_path(self, gw, event):
         """data_cache/fpl_live/event_<gw>_<deadline date>.json, or None if not cacheable.
@@ -209,24 +182,19 @@ class FplClient:
         return None
 
     def _write_cache(self, path, gw, event, data):
-        """Write the live data of a final gameweek."""
-        self._write_file(path, json.dumps({
-            'cache_version': CACHE_VERSION, 'event_id': gw, 'deadline_time': event['deadline_time'],
-            'fetched_at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'data': data},
-            ensure_ascii=False))
-
-    def _write_file(self, path, text):
         """Write a cache file atomically.
 
         The data go to a temporary file in the same folder, then os.replace() (atomic on Linux and
         Windows), so an interrupted run never leaves a half-written file. A cache that cannot be
         written only costs time, so failures are warnings."""
+        doc = {'cache_version': CACHE_VERSION, 'event_id': gw, 'deadline_time': event['deadline_time'],
+               'fetched_at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'data': data}
         tmp = None
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.stem, suffix='.tmp')
             with os.fdopen(fd, 'w', encoding='utf-8') as fh:
-                fh.write(text)
+                json.dump(doc, fh, ensure_ascii=False)
             os.replace(tmp, path)
             self.stats['cache_writes'] += 1
         except OSError as e:
@@ -253,16 +221,6 @@ class FplClient:
 def has_players(data):
     """True if a /event/{gw}/live/ reply lists players (it always does, also before the matches)."""
     return isinstance(data, dict) and isinstance(data.get('elements'), list) and bool(data['elements'])
-
-
-def parse_season_totals(text):
-    """{code: {'minutes', 'xg', 'xa'}} from the text of a players_raw.csv; players with 0 minutes are left out."""
-    totals = {int(row['code']): {k: float(row[f]) for k, f in SEASON_TOTALS_FIELDS.items()}
-              for row in csv.DictReader(io.StringIO(text))}
-    totals = {code: t for code, t in totals.items() if t['minutes'] > 0}
-    if not totals:
-        raise ValueError("the file has no players")
-    return totals
 
 
 def is_final(event):

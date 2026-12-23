@@ -4,28 +4,28 @@
 [*] Free Hit played in GW7: squad and bank taken from GW6.
 [*] Free transfers: 3 (rebuilt from history; --ft overrides)
 [*] Budget: £99.1m = squad selling value £96.2m + bank £2.9m
-[*] Solved with HiGHS in 8.4 s (2 pass(es) for the bench weights); proven within 0.06 weighted points of the best plan of this model
-[*] Transfers vs no transfer: +5.63 in GW8, +8.92 over the horizon (unweighted); solved in 2.3 s
+[*] Solved with HiGHS in 7.5 s (2 pass(es) for the bench weights); proven within 0.05 weighted points of the best plan of this model
+[*] Transfers vs no transfer: +5.30 in GW8, +8.45 over the horizon (unweighted); solved in 1.8 s
 
 ====================================================================================
  SQUAD PLAN | GW8 (horizon: GW8-GW10)
 ====================================================================================
    Player             | Pos | Cost  | xP GW8  | P(app) | xP horizon | Role
    P19                | GK  | £5.5  | 0.53     | 0.20   | 1.37       | Start
-   P39                | DEF | £6.6  | 2.65     | 0.91   | 7.03       | Start
-   P57                | DEF | £4.8  | 2.08     | 0.75   | 5.09       | Start
-   P327               | DEF | £5.5  | 2.40     | 0.80   | 5.48       | Start
-   P171               | MID | £7.6  | 3.24     | 0.85   | 8.55       | Start
-   P207               | MID | £5.5  | 2.59     | 0.85   | 6.64       | Start
-   P297               | MID | £8.5  | 4.21     | 0.78   | 11.26      | Start
->> P298               | MID | £6.2  | 3.81     | 0.89   | 10.11      | Start
->> P108               | FWD | £8.1  | 5.07     | 0.91   | 12.71      | Vice
->> P214               | FWD | £8.5  | 5.02     | 0.88   | 12.89      | Captain
->> P360               | FWD | £7.7  | 4.77     | 0.88   | 11.84      | Start
-   P1                 | GK  | £5.0  | 1.09     | 0.47   | 2.95       | Bench GK
-   P189               | MID | £8.0  | 2.48     | 0.52   | 6.26       | Bench 1
-   P75                | DEF | £5.0  | 1.60     | 0.67   | 3.92       | Bench 2
-   P111               | DEF | £6.6  | 1.56     | 0.54   | 4.00       | Bench 3
+   P39                | DEF | £6.6  | 2.58     | 0.91   | 6.86       | Start
+   P57                | DEF | £4.8  | 2.11     | 0.75   | 5.16       | Start
+   P327               | DEF | £5.5  | 2.41     | 0.80   | 5.51       | Start
+   P171               | MID | £7.6  | 3.18     | 0.85   | 8.38       | Start
+   P207               | MID | £5.5  | 2.64     | 0.85   | 6.78       | Start
+   P297               | MID | £8.5  | 4.04     | 0.78   | 10.79      | Start
+>> P298               | MID | £6.2  | 3.84     | 0.89   | 10.19      | Start
+>> P108               | FWD | £8.1  | 4.93     | 0.91   | 12.36      | Vice
+>> P214               | FWD | £8.5  | 4.85     | 0.88   | 12.45      | Captain
+>> P360               | FWD | £7.7  | 4.68     | 0.88   | 11.62      | Start
+   P1                 | GK  | £5.0  | 1.11     | 0.47   | 3.01       | Bench GK
+   P189               | MID | £8.0  | 2.42     | 0.52   | 6.12       | Bench 1
+   P75                | DEF | £5.0  | 1.62     | 0.67   | 3.97       | Bench 2
+   P111               | DEF | £6.6  | 1.53     | 0.54   | 3.91       | Bench 3
    Cost = selling price for players you keep, current price for players you buy.
 ------------------------------------------------------------------------------------
  Transfer plan (FT = free transfers available before that GW's transfers):
@@ -34,23 +34,23 @@
    GW10: FT 1 | P111 -> P183 | hits 0 | C P108, VC P360
 Sales now (SELL): P153 £6.5m, P231 £8.5m, P321 £6.5m, P267 £6.1m
    Bench weights GW8 (P(slot used)): 0.81, 0.46, 0.18  [approximation]
-Expected points GW8: XI 36.37 + captain 5.02 + vice 0.62 + autosubs 3.91 - hits 4 = 41.92
-   Formation GW8 (points before hits): 3-4-3 45.92 | next best 3-5-2 46.20 (+0.29) | 4-3-3 45.77 (-0.15)
-Objective (weighted over horizon, hits included): 117.36
+Expected points GW8: XI 35.79 + captain 4.85 + vice 0.60 + autosubs 3.88 - hits 4 = 41.12
+   Formation GW8 (points before hits): 3-4-3 45.12 | next best 3-5-2 45.40 (+0.28) | 4-3-3 44.99 (-0.13)
+Objective (weighted over horizon, hits included): 115.25
 
 ====================================================================================
  CHIP SUGGESTIONS | GW8 (expected points, unweighted)
 ====================================================================================
    Chips (API (bootstrap-static chips)): WC GW2-19 played GW5 | WC GW20-38 available | FH GW2-19 played GW7 | FH GW20-38 available | BB GW1-19 available | BB GW20-38 available | TC GW1-19 available | TC GW20-38 available
    Exact Delta now = best plan with the chip in GW8 minus best plan without a chip, full model, GW8-GW10:
-      BB +2.82 (error <= 0.11) | TC +5.64 (error <= 0.12)
+      BB +2.80 (error <= 0.11) | TC +5.45 (error <= 0.06)
    Estimates by GW (squad of the plan; after GW10 its last squad, no transfers [assumption]); * = best GW to the end of the window:
-      BB  GW8 +2.8  GW9 +3.0  GW10 +3.1  GW11 +3.5*  GW12 +3.1  GW13 +3.0  GW14 +3.3  GW15 +3.1
-          GW16 +3.1  GW17 +3.0  GW18 +3.5  GW19 +3.0
-      TC  GW8 +5.6  GW9 +5.8  GW10 +5.6  GW11 +5.7  GW12 +5.6  GW13 +5.4  GW14 +5.9*  GW15 +5.7
-          GW16 +5.4  GW17 +5.8  GW18 +5.6  GW19 +5.7
-   BB: hold (now +2.8, best estimate GW11 +3.5; window ends GW19)
-   TC: hold (now +5.6, best estimate GW14 +5.9; window ends GW19)
+      BB  GW8 +2.8  GW9 +3.0  GW10 +3.1  GW11 +3.6*  GW12 +3.2  GW13 +3.1  GW14 +3.3  GW15 +3.1
+          GW16 +3.1  GW17 +3.1  GW18 +3.6  GW19 +3.1
+      TC  GW8 +5.4  GW9 +5.6  GW10 +5.4  GW11 +5.5  GW12 +5.4  GW13 +5.3  GW14 +5.6  GW15 +5.5
+          GW16 +5.2  GW17 +5.6*  GW18 +5.4  GW19 +5.5
+   BB: hold (now +2.8, best estimate GW11 +3.6; window ends GW19)
+   TC: hold (now +5.4, best estimate GW17 +5.6; window ends GW19)
 >> Suggestion: no chip this GW.
-[*] Chip analysis: 29.8 s
+[*] Chip analysis: 27.0 s
 [*] 360 predictions for GW8 written to predictions_log.csv

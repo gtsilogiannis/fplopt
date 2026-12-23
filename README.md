@@ -239,9 +239,6 @@ is refused (exit 6). With several teams in the log, choose one with `--team`.
 Both are written in the folder you run the command from:
 
 - `predictions_log.csv`: one row per player, gameweek, season and team (model xP, FPL `ep_next`, role).
-- `data_cache/season_totals_<season>.csv`: minutes, xG and xA of the previous season, one download per
-  season from [vaastav/Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League).
-  Without it the program warns and uses this season only.
 - `data_cache/fpl_live/`: the live data of gameweeks that FPL marks as `finished` and
   `data_checked`, so later runs do not download them again.
 
@@ -361,9 +358,8 @@ The xP of player *i* in a match is a sum of components, each one
   e.g. $P_{\text{app}} = (S_{\text{app}} + a m)/(W + a)$. This keeps a player with one good
   week from being treated as a certain starter, and guarantees $P_{60} \le P_{\text{app}}$.
 - **Rates per 90 minutes** (xG, xA, xGC, defensive contributions, saves, bonus, cards) are shrunk
-  toward the mean of the player's position with 1200 pseudo-minutes. For xG, xA and bonus the
-  target also depends on price (∝ price², normalized so the position mean does not change), and
-  for xG and xA on what the player did in the previous Premier League season.
+  toward the mean of the player's position with 600 pseudo-minutes. For xG, xA and bonus the
+  target also depends on price (∝ price², normalized so the position mean does not change).
 - **Team strength.** xG for and against per match relative to the league average, with 3
   pseudo-matches of an average team; a home factor of 1.08.
 - **Scoring rules** of the 2026/27 season. Non-linear rules use their exact expectation under the
@@ -469,10 +465,10 @@ with `--mode evaluate`.
 
 | | 2024/25 | 2025/26 |
 |---|---|---|
-| RMSE per player-gameweek (rows where FPL's projection > 0) | 2.5278 (12,693 rows) | 2.4939 (4,071 rows) |
-| MAE, relevant players (model or FPL ≥ 2): model / FPL proxy | 2.16 / 2.57 | 2.12 / 2.55 |
-| Bias, relevant players: model / FPL proxy | −0.07 / +0.37 | −0.06 / +0.38 |
-| Best XI + captain per GW, predicted − actual (mean ± s.e., 37 GWs) | −1.79 ± 3.56 | +5.94 ± 2.72 |
+| RMSE per player-gameweek (rows where FPL's projection > 0) | 2.5314 (12,693 rows) | 2.4950 (4,071 rows) |
+| MAE, relevant players (model or FPL ≥ 2): model / FPL proxy | 2.16 / 2.57 | 2.10 / 2.55 |
+| Bias, relevant players: model / FPL proxy | −0.08 / +0.38 | −0.06 / +0.41 |
+| Best XI + captain per GW, predicted − actual (mean ± s.e., 37 GWs) | −0.56 ± 3.40 | +7.78 ± 2.64 |
 
 How to read it:
 
@@ -483,7 +479,7 @@ How to read it:
   `[measured]` and `[fitted]` constants pool both seasons, and the DefCon dispersion was fitted
   on 2025/26 (the only season with that data), so 2025/26 is not a fully independent test.
 - The last row is a scale check: the 11 highest predictions of each gameweek plus the captain,
-  with no budget. In 2025/26 the model **over-predicts** that group by about 6 points per
+  with no budget. In 2025/26 the model **over-predicts** that group by about 8 points per
   gameweek; see [Limitations](#limitations-and-assumptions).
 - A change to the xP model is accepted only if, in **both** seasons, its RMSE is lower and the
   best-XI gap does not get worse by more than 2 standard errors of the paired difference
@@ -512,7 +508,7 @@ club rotates.
 
 ### Tests
 
-`pytest` runs 447 fast tests (1–2.5 minutes) on a synthetic season, with no network: the MILP on
+`pytest` runs 440 fast tests (1–2.5 minutes) on a synthetic season, with no network: the MILP on
 small pools checked by hand (free transfers, hits, chips, budget, vice-captain, formations), selling prices,
 the chip rules, the decision check, the summary (every field against its source, no technical
 words, the deadline in local time), the JSON output and exit codes, retries against a local HTTP server, the cache.
@@ -521,9 +517,9 @@ and summary) with a stored reference run.
 
 ## Limitations and assumptions
 
-- **xP calibration.** The highest predictions can be too high: players predicted above 6 points
-  scored as predicted in 2024/25 and 0.4 less in 2025/26, and players over £10m are over-predicted
-  by 0.6–0.8 points per gameweek from GW9 on. This affects the captain choice.
+- **xP calibration.** The highest predictions are too high: players predicted above 6 points
+  scored 0.4–0.9 less on average, and players over £10m are over-predicted by 0.7–1.1 points per
+  gameweek from GW9 on. This affects the captain choice.
 - **Not modeled:** own goals, penalty saves and misses; minutes in other competitions; price
   changes within the horizon (prices are constant). Fixture congestion was measured and left out
   (see [Fixture congestion](#fixture-congestion)).
