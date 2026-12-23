@@ -1,6 +1,6 @@
 """Calibration of the minutes model (P(appear), P(60+), E[minutes]) and fit of its shrinkage.
 
-Usage (from the repository root):  python scripts/check_minutes.py [measure|fit|verify|recency]
+Usage (from the repository root):  python scripts/check_minutes.py [measure|fit|verify|recency|known]
 Data: the same vaastav files and data_cache/ as calibrate_xp.py.
 
 Walk-forward: for every GW t = 2 to 38 the sums behind the model (xp_model.minutes_sums) are built
@@ -14,7 +14,7 @@ import sys
 import numpy as np
 import pandas as pd
 from fplopt import xp_model as F
-from calibrate_xp import load
+from calibrate_xp import load, predict, price_table, score
 
 SEASONS = ('2024-25', '2025-26')
 POS_NAME = {1: 'GK', 2: 'DEF', 3: 'MID', 4: 'FWD'}
@@ -284,6 +284,68 @@ def verify():
               f" | 60*P60 <= Emin: {bool((60 * p60 <= emin + 1e-9).all())} (needs b = c: {b == c})")
 
 
+def known_minutes(f, r, by_start):
+    """The model inputs f of one player with more and more known about his minutes in the match r."""
+    played, start = float(r.minutes > 0), int(r.starts > 0)
+    share = lambda k: f[k] / f['Papp'] if f['Papp'] > 0 else 0.0
+    return {'model': f,
+            'appearance': {**f, 'Papp': played, 'P60': played * share('P60'), 'Emin': played * share('Emin')},
+            'start': {**f, **by_start[start]},
+            'exact': {**f, 'Papp': played, 'P60': float(r.minutes >= 60), 'Emin': float(r.minutes)}}
+
+
+def known():
+    """How much of the xP error comes from the minutes: RMSE with the real minutes in the xP formula.
+
+    The rates, team ratings and rows are those of calibrate_xp.score(); only Papp, P60 and Emin change.
+      appearance: whether he played is known, the rest follows the model
+      start:      the line-up is known; starters and the others get the mean minutes of their group
+                  in the same season [assumption: a ceiling, not a forecast]
+      exact:      the exact minutes are known (the floor of the error for this formula)
+    Prints the RMSE, the share of the squared error that goes away, and its standard error over the GWs."""
+    for season in SEASONS:
+        d, hist, pos_of = season_data(season)
+        prices = price_table(d)
+        p = predict(d, hist, pos_of, range(2, 39), prices)
+        start_all = hist.attrs['start_gw_of']
+        hist = hist.copy(deep=False)
+        hist.attrs = {}
+        by_start = {s: {'Papp': (g > 0).mean(), 'P60': (g >= 60).mean(), 'Emin': g.mean()}
+                    for s, g in d['minutes'].groupby((d['starts'] > 0).astype(int))}
+        rows = []
+        for gw in range(2, 39):
+            feats, teams, L = F.build_features(hist, pos_of, gw, prices.get(gw),
+                                               {k: v for k, v in start_all.items() if v <= gw})
+            for r in d[d['gw'] == gw].itertuples():
+                f = feats.get(r.element)
+                if f is None:
+                    continue
+                own, opp = teams.get(r.team_id, F.NEUTRAL_TEAM), teams.get(r.opponent_team, F.NEUTRAL_TEAM)
+                rows.append({'element': r.element, 'gw': gw, 'P60': f['P60'],
+                             **{k: sum(F.match_xp(v, r.pos, own, opp, bool(r.was_home), L).values())
+                                for k, v in known_minutes(f, r, by_start).items()}})
+        levels = ['model', 'appearance', 'start', 'exact']
+        x = pd.DataFrame(rows).groupby(['element', 'gw']).agg({'P60': 'first', **{k: 'sum' for k in levels}}).reset_index()
+        q = p[p['has_ep'] & (p['fpl_ep'] > 0)].merge(x, on=['element', 'gw'], how='left')
+        for k in levels:                                # no model row (new signing): FPL's projection in all
+            q[k] = q[k].fillna(q['xp'])
+        assert np.allclose(q['model'], q['xp']) and len(q) == score(p)[1]
+        err = {k: (q[k] - q['pts']) ** 2 for k in levels}
+        total = err['model'].mean()
+        print(f"\n===== {season}: {len(q)} rows, {q['gw'].nunique()} GWs =====")
+        for k in levels:
+            cut = (err['model'] - err[k]).groupby(q['gw']).mean() / total
+            print(f"{k:<11} RMSE {np.sqrt(err[k].mean()):.4f} | squared error removed "
+                  f"{100 * (1 - err[k].mean() / total):5.1f}% +- {100 * cut.std(ddof=1) / np.sqrt(len(cut)):.1f}")
+        q['band'] = pd.cut(q['P60'], [0, 0.2, 0.4, 0.6, 0.8, 1.0], include_lowest=True)
+        t = pd.DataFrame({'band': q['band'], **err}).groupby('band', observed=True).agg(
+            n=('model', 'size'), **{k: (k, 'sum') for k in levels})
+        print("by predicted P(60+): share of all squared error, and of what exact minutes remove (%)")
+        print(pd.DataFrame({'n': t['n'], 'of error': 100 * t['model'] / t['model'].sum(),
+                            'of removed': 100 * (t['model'] - t['exact']) / (t['model'] - t['exact']).sum()})
+              .round(1).to_string())
+
+
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'measure'
     if what == 'measure':
@@ -293,6 +355,8 @@ if __name__ == '__main__':
         fit_per_position()
     elif what == 'verify':
         verify()
+    elif what == 'known':
+        known()
     elif what == 'recency':
         # re-fit of (a, m), (b, m_q), (c, m_mu) for several MINUTES_RECENCY values
         for R in (0.4, 0.5, 0.6, 0.7, 0.8):
