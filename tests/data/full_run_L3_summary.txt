@@ -9,7 +9,7 @@ Free transfers: 3 (1 extra transfer: -4 points)
     P267 -> P360   (-£1.6m)
 Bank: £2.9m now -> £0.0m after
 Selling P153 and P231 is what makes the other purchases fit your budget.
-Gain: +5.3 points vs no transfer this gameweek, +8.5 over GW8-GW10
+Gain: +5.6 points vs no transfer this gameweek, +8.9 over GW8-GW10
 
 == STARTING XI (3-4-3) ==
 GK:    P19
@@ -23,8 +23,8 @@ C:  P214 (about 5 expected points, about 10 as captain)
 VC: P108
 
 == CHIPS ==
-Bench Boost:    Keep it (now +2.8, best GW11: +3.6)
-Triple Captain: Keep it (now +5.4, best GW17: +5.6)
+Bench Boost:    Keep it (now +2.8, best GW11: +3.5)
+Triple Captain: Keep it (now +5.6, best GW14: +5.9)
 Wildcard:       Used in GW5; the next one from GW20
 Free Hit:       Used in GW7; the next one from GW20
 
@@ -33,7 +33,7 @@ Chip gains are estimates: differences of a few tenths are within the
 model's error.
 
 == EXPECTED POINTS ==
-About 41 this gameweek
-In 8 of 10 gameweeks: Between 19 and 62
+About 42 this gameweek
+In 8 of 10 gameweeks: Between 18 and 67
 
 Full numbers: Run again with --details

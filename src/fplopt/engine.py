@@ -13,7 +13,8 @@ import pandas as pd
 
 from . import xp_model as xpm
 from .chips import advise, chip_report, formation_values
-from .data import build_fixture_map, correct_past_clubs, fetch_history, get_current_gw, later_share, return_date
+from .data import (build_fixture_map, correct_past_clubs, fetch_history, fetch_last_season, get_current_gw,
+                   later_share, return_date)
 from .decision import CHECK_KINDS, SQUAD_CHIPS, check_decision, transfer_gain, verdict
 from .errors import InputError, SolverError, UserActionError
 from .messages import collect
@@ -309,7 +310,8 @@ def _optimize(client, opts, warnings):
         start_gw_of = None
     hist = correct_past_clubs(client, hist, start_gw_of, all_fixtures)
     feats, team_rating, league_xg = xpm.build_features(hist, pos_of, current_gw, price_of, start_gw_of,
-                                                        team_prior=opts.team_prior)
+                                                        team_prior=opts.team_prior,
+                                                        last_season=fetch_last_season(client, bootstrap))
     # A GW that is not final yet (bonus points or corrections pending) is missing from hist. The
     # ages stay calendar ages, so W is smaller and the minutes model shrinks more toward its
     # prior; this is intended and only reported here.

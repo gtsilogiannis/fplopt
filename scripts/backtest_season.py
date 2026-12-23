@@ -44,7 +44,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from calibrate_xp import download                                   # noqa: E402  (same cache)
+from calibrate_xp import download, last_season                                   # noqa: E402  (same cache)
 
 import fplopt.milp as milp                                          # noqa: E402
 from fplopt.api import FplClient                                    # noqa: E402
@@ -73,6 +73,7 @@ class SeasonData:
         d['kickoff'] = pd.to_datetime(d['kickoff_time'], utc=True)
         d = d.sort_values(['element', 'GW', 'kickoff'])
         self.season, self.d = season, d
+        self.last_season = last_season(season)
         self.teams = [{'id': int(i), 'short_name': s, 'name': n}
                       for i, s, n in zip(teams['id'], teams['short_name'], teams['name'])]
         fx = fx[fx['event'].notna()].copy()
@@ -224,7 +225,7 @@ class VaastavApi:
                 (d.deadline[jg] - pd.Timedelta(days=1)).strftime('%Y-%m-%d'))
             pts = [d.points[(pid, g)] for g in d.gws_of[pid] if g < t]
             ppg = sum(pts) / len(pts) if pts else 0.0
-            elements.append({'id': int(pid), 'web_name': d.name[pid], 'team': d.team_of(pid, t),
+            elements.append({'id': int(pid), 'code': int(pid), 'web_name': d.name[pid], 'team': d.team_of(pid, t),
                              'element_type': d.pos[pid], 'now_cost': int(d.price.at[pid, t]),
                              'cost_change_start': int(d.price.at[pid, t] - d.price.at[pid, 1]),
                              'chance_of_playing_next_round': d.chance(pid, t),
@@ -276,6 +277,9 @@ class Client(FplClient):
 
     def get(self, path):
         return self.api.respond(path)
+
+    def season_totals(self, season):
+        return self.api.data.last_season            # keyed by the 'code' that bootstrap() gives
 
 
 def valid_xi(xi, pos):

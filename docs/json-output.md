@@ -295,7 +295,7 @@ The plain-English summary that the command line prints by default. Numbers are n
 | `lineup` | object | `GK`, `DEF`, `MID`, `FWD`: names of the XI; `bench`: names in bench order (goalkeeper first) |
 | `chip` | object | `status` (as `chips.status`), `playing` (chip given with `--chip`, or null), `play` (`{chip, gain}` or null: the suggestion), `also`, `hold` (array of `{chip, now, best_gw, best}`), `no_advice`, `wildcard_now`, `by_chip` (array of `{chip, status, text}` in the order BB, TC, WC, FH; `status`: `playing`, `other_chip`, `play`, `also`, `hold`, `wildcard_now`, `no_advice`, `used`, `expired`, `not_yet`, `unavailable`, `not_estimated`) |
 | `expected_points` | number | as `expected_points_now.total` |
-| `expected_range` | `[low, high]` | the range that holds in 8 of 10 gameweeks: `expected_points` −22.1 / +21.1, measured in the backtest (README, Output); `low` is at least 0 |
+| `expected_range` | `[low, high]` | the range that holds in 8 of 10 gameweeks: `expected_points` −23.5 / +25.1, measured in the backtest (README, Output); `low` is at least 0 |
 | `alerts` | array of `{code, message}` | only what changes what to do: `previous_gw_not_final`, `time_limit`, `chips_not_computed`, `player_unavailable`, `selling_value_range` |
 | `decision` | object or null | with `--check`: `chip`, `gw`, `status`, `verdict` (as `decision_check.verdict`), `gain_this_gw` (unweighted, the decision's gameweek), `gain_horizon` (= `decision_check.g`), `better_captain` (`{id, name, more}` or null), `better_gw` (`{gw, estimate, at_gw}` or null), `model_transfers` (`TRANSFERS`: `{out, in, more}`, the model's sales and purchases and R, whenever R was computed; the printed text names them only when R is above 0 beyond the gaps, as for `better_squad`; else null), `better_squad` (`WC`/`FH`: `{out, in, more}`, player ids of `decision_check.squad_diff` and R, when R is above 0 beyond the gaps; else null), `violations` (codes) |
 | `chip_plan` | object or null | the plan with the suggested chip ([chip_plan](#chip_plan)): `chip`, `status`; when computed also `same_transfers`, `same_lineup` (bool: as the main plan), `transfers` (as `transfers` above, `vs_no_transfer` = null), `captain` (`{id, name, expected_points}`), `vice` (`{id, name}` or null), `expected_points`, `expected_points_without` (the main plan's) |
@@ -400,6 +400,7 @@ must accept codes it does not know; an entry logged without a code has `"code": 
 | `formations_not_computed` | not every formation was computed in the time limit |
 | `api_retry` | an API request failed temporarily and was repeated |
 | `cache_unreadable`, `cache_write_failed` | a cache file could not be read (it is downloaded again) or written |
+| `last_season_missing` | the statistics of the previous season could not be downloaded; the expected points use this season only |
 | `live_fields_missing` | the live gameweek data lack some statistics the model reads; they are taken as 0 |
 | `gw_not_final` | `evaluate`: FPL has not checked the data of that gameweek yet, so its points can still change |
 | `no_predictions` | `evaluate`: the log has no predictions for that gameweek |
