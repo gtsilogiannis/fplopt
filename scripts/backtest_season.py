@@ -44,7 +44,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from calibrate_xp import download                                   # noqa: E402  (same cache)
+from calibrate_xp import download, read_gws                         # noqa: E402  (same cache)
 
 import fplopt.milp as milp                                          # noqa: E402
 from fplopt.api import FplClient                                    # noqa: E402
@@ -60,16 +60,13 @@ class SeasonData:
     """Everything the fake API needs, from vaastav's merged_gw.csv, fixtures.csv and teams.csv."""
 
     def __init__(self, season):
-        d = pd.read_csv(download(season, 'gws/merged_gw.csv'))
-        d = d[d['position'].isin(POS)].copy()
+        d = read_gws(season)
         teams = pd.read_csv(download(season, 'teams.csv'))
         fx = pd.read_csv(download(season, 'fixtures.csv'))
         team_id = dict(zip(teams['name'], teams['id']))
         d['team_id'] = d['team'].map(team_id)
         if d['team_id'].isna().any():
             raise ValueError(f"unknown team names: {sorted(d.loc[d['team_id'].isna(), 'team'].unique())}")
-        if 'defensive_contribution' not in d:                # DefCon exists only from 2025/26
-            d['defensive_contribution'] = 0
         d['kickoff'] = pd.to_datetime(d['kickoff_time'], utc=True)
         d = d.sort_values(['element', 'GW', 'kickoff'])
         self.season, self.d = season, d

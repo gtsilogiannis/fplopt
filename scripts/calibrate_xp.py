@@ -8,6 +8,8 @@ actual points. Data: github.com/vaastav/Fantasy-Premier-League (per-match rows).
 Usage (from the repository root; downloads into data_cache/):
   python scripts/calibrate_xp.py --season 2025-26
   python scripts/calibrate_xp.py --season 2024-25 --tune     # grid search of the [tuned] constants (60 parameter sets)
+
+2023-24 also works (no DefCon points in its data) but is kept for final checks: do not tune on it.
 """
 import argparse
 import itertools
@@ -38,15 +40,29 @@ def download(season, path):
     return local
 
 
-def load(season):
-    """Per-match rows to the per-(player, GW) table that fplopt.data.fetch_history() builds live."""
+def read_gws(season):
+    """The season's merged_gw.csv: one row per player and match."""
     d = pd.read_csv(download(season, 'gws/merged_gw.csv'))
-    teams = pd.read_csv(download(season, 'teams.csv'))
-    d = d[d['position'].isin(POS)].copy()
-    d['team_id'] = d['team'].map(dict(zip(teams['name'], teams['id'])))
-    d['pos'] = d['position'].map(POS)
+    # The 2025/26 file lists two players twice in some GWs (10 rows), which doubled their points.
+    d = d[d['position'].isin(POS)].drop_duplicates(['element', 'fixture']).copy()
     if 'defensive_contribution' not in d:          # DefCon exists only from 2025/26
         d['defensive_contribution'] = 0
+    return d
+
+
+def club_start_from_rows(d):
+    """{player_id: first GW of his last run of rows at one club}, for a season without team_join_date."""
+    r = d.sort_values(['element', 'gw', 'kickoff_time'])
+    moved = r['team_id'] != r.groupby('element')['team_id'].shift()      # his first row counts as a move
+    return r[moved].groupby('element')['gw'].last().to_dict()
+
+
+def load(season):
+    """Per-match rows to the per-(player, GW) table that fplopt.data.fetch_history() builds live."""
+    d = read_gws(season)
+    teams = pd.read_csv(download(season, 'teams.csv'))
+    d['team_id'] = d['team'].map(dict(zip(teams['name'], teams['id'])))
+    d['pos'] = d['position'].map(POS)
     d = d.rename(columns={**{k: v for k, v in F.HIST_STATS.items()}, 'GW': 'gw'})
     d['app'], d['m60'] = (d['minutes'] > 0).astype(int), (d['minutes'] >= 60).astype(int)
     hist = (d.groupby(['element', 'gw'])
@@ -58,9 +74,12 @@ def load(season):
     # First GW at the current club, from the end-of-season team_join_date.
     # predict() only uses it when it is not later than the GW being predicted.
     raw = pd.read_csv(download(season, 'players_raw.csv'))
-    deadlines = pd.to_datetime(d.groupby('gw')['kickoff_time'].min(), utc=True).to_dict()  # first kickoff as deadline
-    join = {pid: (jd if isinstance(jd, str) else None) for pid, jd in zip(raw['id'], raw['team_join_date'])}
-    start_gw_of = F.first_gw_at_club(join, deadlines)
+    if 'team_join_date' in raw:
+        deadlines = pd.to_datetime(d.groupby('gw')['kickoff_time'].min(), utc=True).to_dict()  # first kickoff as deadline
+        join = {pid: (jd if isinstance(jd, str) else None) for pid, jd in zip(raw['id'], raw['team_join_date'])}
+        start_gw_of = F.first_gw_at_club(join, deadlines)
+    else:                                          # 2023/24
+        start_gw_of = club_start_from_rows(d)
     # FPL's own projection, made right after GW t-1 (the dataset's xP for row t-1).
     # The xP of row t itself is not used: it was recorded after GW t and contains
     # its result (checked: high scorers in GW t already have high xP in row t).
@@ -234,7 +253,7 @@ def tune(d, hist, pos_of):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Walk-forward backtest of the fplopt xP model")
-    ap.add_argument("--season", default="2025-26", help="e.g. 2024-25, 2025-26")
+    ap.add_argument("--season", default="2025-26", help="e.g. 2024-25, 2025-26, 2023-24")
     ap.add_argument("--tune", action="store_true", help="grid-search the [tuned] constants")
     args = ap.parse_args()
     d, hist, pos_of = load(args.season)

@@ -2,7 +2,7 @@
 
 Usage (from the repository root):
     cp src/fplopt/xp_model.py xp_model_base.py           (before the change)
-    python scripts/check_acceptance.py xp_model_base.py [<candidate>] [--season 2024-25]
+    python scripts/check_acceptance.py xp_model_base.py [<candidate>] [--season 2024-25] [--blind]
 
 A version is a .py file that defines the xP model (a copy of src/fplopt/xp_model.py, or a
 single-file version of the optimizer) or 'current' (the installed fplopt.xp_model), optionally
@@ -15,6 +15,9 @@ Criterion, in each season (2024-25 and 2025-26):
       (same GWs; the gap of one season alone has a standard error of 2.5-3.5 points, the
       paired difference of two versions 0.4-1.1).
 
+--blind adds 2023-24 to the seasons that must pass. It has played no part in choosing the constants, so
+run it once, on the final candidate only: looking at it while tuning would spend it.
+
 Runtime: two backtests per season (1-2 minutes each)."""
 import argparse
 import importlib.util
@@ -24,6 +27,12 @@ import numpy as np
 import calibrate_xp as C
 
 SEASONS = ('2024-25', '2025-26')
+BLIND_SEASON = '2023-24'
+
+
+def seasons(only, blind):
+    """The seasons to check: one, or both, plus the blind one on request."""
+    return ((only,) if only else SEASONS) + ((BLIND_SEASON,) if blind else ())
 
 
 def load_version(spec):
@@ -61,10 +70,11 @@ if __name__ == '__main__':
     ap.add_argument('baseline')
     ap.add_argument('candidate', nargs='?', default='current')
     ap.add_argument('--season', choices=SEASONS, default=None, help="one season only (default: both)")
+    ap.add_argument('--blind', action='store_true', help=f"also check {BLIND_SEASON}, for the final candidate only")
     args = ap.parse_args()
     base, cand = load_version(args.baseline), load_version(args.candidate)
     verdict = []
-    for season in ([args.season] if args.season else SEASONS):
+    for season in seasons(args.season, args.blind):
         C.F = cand
         d, hist, pos_of = C.load(season)
         d = d.rename(columns={'GW': 'gw'})
