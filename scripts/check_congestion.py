@@ -54,7 +54,7 @@ def normalise(name):
 def pl_fixtures(d):
     """vaastav per-player rows to one row per (team, PL fixture): team name, fixture id, UK date, home/away."""
     teams = d[['team', 'team_id']].drop_duplicates()
-    name_of = dict(zip(teams['team_id'], teams['team']))
+    name_of = dict(zip(teams['team_id'], teams['team'], strict=True))
     f = d[['fixture', 'team', 'opponent_team', 'was_home', 'kickoff_time']].drop_duplicates(['fixture', 'team'])
     f = f.copy()
     # UTC kickoff to calendar date in the UK (all other sources give UK/European local dates)
@@ -67,7 +67,7 @@ def check_pl(of_dir, season, f):
     """Require the openfootball PL file to give the same (date, home, away) set as vaastav (names and dates)."""
     of = {(dt, normalise(h), normalise(a)) for dt, h, a in parse(os.path.join(of_dir, 'england', season, '1-premierleague.txt'))}
     home = f[f['was_home']]
-    va = {(dt, h, a) for dt, h, a in zip(home['date'], home['team'], home['opp'])}
+    va = {(dt, h, a) for dt, h, a in zip(home['date'], home['team'], home['opp'], strict=True)}
     only_of, only_va = of - va, va - of
     print(f'[check] PL matches: openfootball {len(of)}, vaastav {len(va)}, '
           f'differences {len(only_of)} / {len(only_va)}')

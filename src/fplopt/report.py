@@ -156,7 +156,8 @@ def print_decision(r, out):
     d = r.decision
     p("\n" + "=" * 84)
     if d.chip == 'TRANSFERS':
-        moves = ", ".join(f"{d.names[o]} -> {d.names[i]}" for o, i in zip(d.transfers_out, d.transfers_in))
+        moves = ", ".join(f"{d.names[o]} -> {d.names[i]}"
+                          for o, i in zip(d.transfers_out, d.transfers_in, strict=True))
         p(f" DECISION CHECK | transfers in GW{d.gw}: {moves}")
     else:
         who = f" on {d.captain_name}" if d.captain_id is not None else ""

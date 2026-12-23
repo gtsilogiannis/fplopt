@@ -63,7 +63,7 @@ def load(season):
     """Per-match rows to the per-(player, GW) table that fplopt.data.fetch_history() builds live."""
     d = read_gws(season)
     teams = pd.read_csv(download(season, 'teams.csv'))
-    d['team_id'] = d['team'].map(dict(zip(teams['name'], teams['id'])))
+    d['team_id'] = d['team'].map(dict(zip(teams['name'], teams['id'], strict=True)))
     d['pos'] = d['position'].map(POS)
     d = d.rename(columns={**{k: v for k, v in F.HIST_STATS.items()}, 'GW': 'gw'})
     d['app'], d['m60'] = (d['minutes'] > 0).astype(int), (d['minutes'] >= 60).astype(int)
@@ -78,7 +78,8 @@ def load(season):
     raw = pd.read_csv(download(season, 'players_raw.csv'))
     if 'team_join_date' in raw:
         deadlines = pd.to_datetime(d.groupby('gw')['kickoff_time'].min(), utc=True).to_dict()  # first kickoff as deadline
-        join = {pid: (jd if isinstance(jd, str) else None) for pid, jd in zip(raw['id'], raw['team_join_date'])}
+        join = {pid: (jd if isinstance(jd, str) else None)
+                for pid, jd in zip(raw['id'], raw['team_join_date'], strict=True)}
         start_gw_of = F.first_gw_at_club(join, deadlines)
     else:                                          # 2023/24
         start_gw_of = club_start_from_rows(d)
@@ -190,7 +191,7 @@ def top11(p):
     The captain is the highest prediction, counted twice; there is no budget or formation.
     Returns an array with one row per GW: (predicted, actual)."""
     tops = []
-    for gw, g in p.groupby('gw'):
+    for _, g in p.groupby('gw'):
         top = g.nlargest(11, 'xp')
         cap = top['xp'].idxmax()                  # index label of the highest prediction
         tops.append((top['xp'].sum() + top.loc[cap, 'xp'], top['pts'].sum() + top.loc[cap, 'pts']))

@@ -31,6 +31,6 @@ def test_it_reaches_the_plan(fake_client, season):
     opponents = {f['team_a'] if f['team_h'] == 1 else f['team_h']
                  for f in season.fixtures if f['event'] == 8 and 1 in (f['team_h'], f['team_a'])}
     team = {e['id']: e['team'] for e in season.elements}
-    better = {team[p['id']] for p, q in zip(plain, weak)
+    better = {team[p['id']] for p, q in zip(plain, weak)  # noqa: B905  (same player pool)
               if p['position'] == 4 and q['xp_gw'][8] > p['xp_gw'][8] + 1e-9}
     assert better == opponents and opponents

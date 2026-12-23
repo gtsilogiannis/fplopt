@@ -76,7 +76,7 @@ def test_schedule_is_the_best_of_all(seed):
     value = {}
     for gws in product(range(8, 13), repeat=3):
         if len(set(gws)) == 3:
-            now = next((cp for cp, g in zip(est, gws) if g == 8), None)
-            v = sum(est[cp][g] for cp, g in zip(est, gws))
+            now = next((cp for cp, g in zip(est, gws) if g == 8), None)  # noqa: B905  (3 chips, 3 GWs)
+            v = sum(est[cp][g] for cp, g in zip(est, gws))  # noqa: B905  (3 chips, 3 GWs)
             value[now] = max(value.get(now, 0), v)
     assert value[advise(rep(est), 8)['pick']] == pytest.approx(max(value.values()))

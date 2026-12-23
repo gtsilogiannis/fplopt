@@ -520,18 +520,18 @@ def _optimize(client, opts, warnings):
 
     # Plain dicts keyed by player id: the MILP needs fast lookups, not a DataFrame.
     ids = df['id'].tolist()
-    pos_dict = dict(zip(df['id'], df['position']))
-    cost_dict = dict(zip(df['id'], df['cost']))
-    avail_dict = dict(zip(df['id'], df['available']))
-    source_dict = dict(zip(df['id'], df['source']))
-    name_of = dict(zip(df['id'], df['name']))
-    team_of = dict(zip(df['id'], df['team']))
+    pos_dict = dict(zip(df['id'], df['position'], strict=True))
+    cost_dict = dict(zip(df['id'], df['cost'], strict=True))
+    avail_dict = dict(zip(df['id'], df['available'], strict=True))
+    source_dict = dict(zip(df['id'], df['source'], strict=True))
+    name_of = dict(zip(df['id'], df['name'], strict=True))
+    team_of = dict(zip(df['id'], df['team'], strict=True))
     pool = {
         'ids': ids, 'pos': pos_dict, 'team': team_of, 'avail': avail_dict,
-        'price': dict(zip(df['id'], df['price'])),
+        'price': dict(zip(df['id'], df['price'], strict=True)),
         'sell': {i: cost_dict[i] for i in current_squad if i in cost_dict},
-        'xp': {(i, g): x for i, xg in zip(df['id'], df['xp_gw']) for g, x in xg.items()},
-        'papp': {(i, g): p_ for i, pg in zip(df['id'], df['papp_gw']) for g, p_ in pg.items()},
+        'xp': {(i, g): x for i, xg in zip(df['id'], df['xp_gw'], strict=True) for g, x in xg.items()},
+        'papp': {(i, g): p_ for i, pg in zip(df['id'], df['papp_gw'], strict=True) for g, p_ in pg.items()},
     }
     xp_dict = pool['xp']
     start_squad = [i for i in current_squad if i in cost_dict]
@@ -587,7 +587,9 @@ def _optimize(client, opts, warnings):
         for g in horizon:
             pg = plan[g]
             by_pos = lambda lst: sorted(lst, key=lambda i: pos_dict[i])   # pair sales and buys by position
-            moves = [Transfer(o, name_of[o], n, name_of[n]) for o, n in zip(by_pos(pg['out']), by_pos(pg['in']))]
+            # strict=False: a new team buys 15 players and sells none
+            moves = [Transfer(o, name_of[o], n, name_of[n])
+                     for o, n in zip(by_pos(pg['out']), by_pos(pg['in']), strict=False)]
             unlimited = (g == current_gw and ft0 is None) or pg['chip'] in ('WC', 'FH')
             plan_rows.append(PlanGW(
                 gw=g, chip=pg['chip'], ft=None if unlimited else pg['ft'], ft_unlimited=unlimited, transfers=moves,

@@ -149,7 +149,7 @@ def check_args(args):
             try:
                 setattr(args, name, [int(t) for t in text.split(',') if t.strip()])
             except ValueError:
-                raise InputError(f"--{name[:-4]} needs player ids separated by commas, e.g. 12,40 (got '{text}').")
+                raise InputError(f"--{name[:-4]} needs player ids separated by commas, e.g. 12,40 (got '{text}').") from None
     if args.check in ('WC', 'FH') and args.squad_ids is None:
         raise InputError(f"--check {args.check} needs --squad: the ids of your 15 players in the chip's GW.")
     if args.check_gw is not None and not 1 <= args.check_gw <= 38:

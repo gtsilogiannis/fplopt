@@ -29,7 +29,7 @@ def load(season):
 def table(season):
     g = load(season)
     rows = []
-    for e, df in g.groupby('element'):
+    for _, df in g.groupby('element'):
         df = df.sort_values('GW')
         gws, mins, ns, xps = df['GW'].values, df['minutes'].values, df['n'].values, df['xP'].values
         for k in range(1, len(gws)):

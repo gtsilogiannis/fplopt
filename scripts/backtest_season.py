@@ -64,7 +64,7 @@ class SeasonData:
         d = read_gws(season)
         teams = pd.read_csv(download(season, 'teams.csv'))
         fx = pd.read_csv(download(season, 'fixtures.csv'))
-        team_id = dict(zip(teams['name'], teams['id']))
+        team_id = dict(zip(teams['name'], teams['id'], strict=True))
         d['team_id'] = d['team'].map(team_id)
         if d['team_id'].isna().any():
             raise ValueError(f"unknown team names: {sorted(d.loc[d['team_id'].isna(), 'team'].unique())}")
@@ -72,7 +72,7 @@ class SeasonData:
         d = d.sort_values(['element', 'GW', 'kickoff'])
         self.season, self.d = season, d
         self.teams = [{'id': int(i), 'short_name': s, 'name': n}
-                      for i, s, n in zip(teams['id'], teams['short_name'], teams['name'])]
+                      for i, s, n in zip(teams['id'], teams['short_name'], teams['name'], strict=True)]
         fx = fx[fx['event'].notna()].copy()
         fx['kickoff'] = pd.to_datetime(fx['kickoff_time'], utc=True)
         self.fixtures = [{'id': int(r.id), 'event': int(r.event), 'team_h': int(r.team_h), 'team_a': int(r.team_a),
@@ -109,13 +109,14 @@ class SeasonData:
                      'yellow_cards', 'red_cards']
         live = d.groupby(['GW', 'element'])[stat_cols].sum()
         played = {}                                          # {(GW, player): minutes of each match}
-        for g, pid, fixture, m in zip(d['GW'], d['element'], d['fixture'], d['minutes']):
+        for g, pid, fixture, m in zip(d['GW'], d['element'], d['fixture'], d['minutes'], strict=True):
             played.setdefault((g, pid), []).append(
                 {'fixture': int(fixture), 'stats': [{'identifier': 'minutes', 'value': int(m)}]})
         self.live = {g: [{'id': int(pid), 'explain': played[(g, pid)],
                           'stats': {c: (float(v) if c.startswith('expected') else int(v))
-                                    for c, v in zip(stat_cols, row)}}
-                         for pid, row in zip(df.index.get_level_values(1), df.itertuples(index=False))]
+                                    for c, v in zip(stat_cols, row, strict=True)}}
+                         for pid, row in zip(df.index.get_level_values(1), df.itertuples(index=False),
+                                             strict=True)]
                      for g, df in live.groupby(level=0)}
 
     def team_of(self, pid, t):

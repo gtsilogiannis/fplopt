@@ -64,7 +64,7 @@ class Season:
         for g in range(1, 39):
             order = TEAMS[:]
             random.Random(g).shuffle(order)
-            for a, b in zip(order[::2], order[1::2]):
+            for a, b in zip(order[::2], order[1::2]):  # noqa: B905  (halves of an even list)
                 self.fixtures.append({'id': len(self.fixtures) + 1, 'event': g, 'team_h': a, 'team_a': b, 'finished': g < CUR})
 
     def price(self, pid, g):

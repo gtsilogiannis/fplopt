@@ -137,10 +137,10 @@ def oracle(recs):
             used = [g for g in combo if g is not None]
             if len(used) != len(set(used)):
                 continue
-            tot = sum(by_gw[g]['gain'].get(c, 0) for c, g in zip(RULE_CHIPS, combo) if g is not None)
+            tot = sum(by_gw[g]['gain'].get(c, 0) for c, g in zip(RULE_CHIPS, combo, strict=True) if g is not None)
             if tot > best:
                 best, arg = tot, combo
-        for c, g in zip(RULE_CHIPS, arg):
+        for c, g in zip(RULE_CHIPS, arg, strict=True):
             out[((w0, w1), c)] = (g, by_gw[g]['gain'].get(c, 0) if g else 0, by_gw[g]['exact'].get(c, 0.0) if g else 0.0)
     return out
 

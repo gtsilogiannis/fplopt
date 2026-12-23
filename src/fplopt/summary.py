@@ -93,7 +93,7 @@ def _transfers(r, pg, squad=None, sales_now=None, vs_no_transfer=True):
     flags = pays_for(bank, deltas) if known else [False] * len(deltas)
     moves = [{'out': {'id': int(t.out_id), 'name': t.out_name}, 'in': {'id': int(t.in_id), 'name': t.in_name},
               'money': d / 10 if d is not None else None, 'pays_for_others': f}
-             for t, d, f in zip(pg.transfers, deltas, flags)]
+             for t, d, f in zip(pg.transfers, deltas, flags, strict=True)]
     return {
         'free_transfers': pg.ft, 'unlimited': pg.ft_unlimited, 'hits': pg.hits,
         'hit_points': HIT_COST * pg.hits, 'moves': moves,
@@ -347,7 +347,8 @@ def _decision(r):
     if d.chip == 'TRANSFERS':
         what, none_ = f"Transfers in GW{gw}", "no transfer"
         w = max(len(name(o)) for o in d.transfers_out)           # one move per line, OUT column aligned
-        moves = [('', f"    {name(o):<{w}} -> {name(i)}") for o, i in zip(d.transfers_out, d.transfers_in)]
+        moves = [('', f"    {name(o):<{w}} -> {name(i)}")
+                 for o, i in zip(d.transfers_out, d.transfers_in, strict=True)]
     else:
         on = f" on {d.captain_name}" if d.captain_id is not None else ""
         squad = " with your squad" if d.squad else ""                  # WC/FH

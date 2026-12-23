@@ -105,7 +105,7 @@ def test_budget_selling_price_and_rebuy():
     add(pool, 201, 3, 7.2, {8: 0.0, 9: 6.0, 10: 0.0})
     res = solve_plan(pool, H3, W3, sq, budget, 2, **NO_TERMS)
     for g, pg in res['plan'].items():
-        kept = lambda i: i in sq and all(i in res['plan'][h]['squad'] for h in H3 if h <= g)
+        kept = lambda i: i in sq and all(i in res['plan'][h]['squad'] for h in H3 if h <= g)  # noqa: B023  (called in the same pass)
         spend = sum(pool['sell'][i] if kept(i) else pool['price'][i] for i in pg['squad'])
         assert spend <= budget + 1e-9
     assert a in res['plan'][9]['out'] and 201 in res['plan'][9]['in']

@@ -309,7 +309,7 @@ def solve_plan(pool, horizon, weight, start_squad, budget, ft0, chip='NONE', max
         prob += pulp.lpSum(l[(i, g)] for i in ids if pos[i] == 3) >= 2
         prob += pulp.lpSum(l[(i, g)] for i in ids if pos[i] == 4) >= 1
         if g in ffm:
-            for p_, n_ in zip((2, 3, 4), ffm[g]):
+            for p_, n_ in zip((2, 3, 4), ffm[g], strict=True):
                 prob += pulp.lpSum(l[(i, g)] for i in ids if pos[i] == p_) == n_
         prob += pulp.lpSum(c[(i, g)] for i in ids) == 1
         if g in fcap:
