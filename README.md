@@ -508,7 +508,7 @@ club rotates.
 
 ### Tests
 
-`pytest` runs 440 fast tests (1–2.5 minutes) on a synthetic season, with no network: the MILP on
+`pytest` runs 442 fast tests (1–2.5 minutes) on a synthetic season, with no network: the MILP on
 small pools checked by hand (free transfers, hits, chips, budget, vice-captain, formations), selling prices,
 the chip rules, the decision check, the summary (every field against its source, no technical
 words, the deadline in local time), the JSON output and exit codes, retries against a local HTTP server, the cache.

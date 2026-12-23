@@ -606,7 +606,8 @@ def plan_squad(pool, horizon, weight, start_squad, budget, ft0, chip='NONE', max
     later pass uses the XI the solver chose, until the weights change by at most
     BENCH_BETA_TOL. Each pass is warm-started from the previous plan.
 
-    Returns the result of the last pass that produced a plan (or the failed first one), with
+    Returns the pass with the best plan (or the failed first one), each plan valued with the bench
+    weights of its own XI: 'beta' and 'objective' are those, not the weights of the XI before. With
     'complete' = every pass reached the gap target and the passes stopped by the rule above, not
     by the time limit. A complete result does not depend on the speed of the machine: a longer
     time limit gives the same plan, up to last-digit floating-point differences."""
@@ -614,7 +615,7 @@ def plan_squad(pool, horizon, weight, start_squad, budget, ft0, chip='NONE', max
     ref = start_squad if start_squad else pool['ids']
     beta = {g: bench_weights(reference_xi(ref, pos, {i: xp[(i, g)] for i in ref}), pos,
                              {i: papp[(i, g)] for i in ref}) for g in horizon} if use_bench else None
-    best, seconds, history = None, 0.0, []
+    best, last, seconds, history = None, None, 0.0, []
     complete = True                                 # False as soon as time cuts anything
     for n_pass in range(1, BENCH_MAX_PASSES + 1):
         t_start = time.time()
@@ -624,7 +625,7 @@ def plan_squad(pool, horizon, weight, start_squad, budget, ft0, chip='NONE', max
             complete = False                        # a pass the rule wanted was not done
             break                                   # no time for another pass: keep the last plan
         res = solve_plan(pool, horizon, weight, start_squad, budget, ft0, chip, max_hits,
-                         beta, use_vice, use_bench, warm=best['values'] if best else None,
+                         beta, use_vice, use_bench, warm=last['values'] if last else None,
                          time_limit=max(left, MIN_PASS_SECONDS), solver=solver,
                          chips_avail=chips_avail, chip_fix=chip_fix,
                          force_captain=force_captain, force_squad=force_squad,
@@ -638,16 +639,28 @@ def plan_squad(pool, horizon, weight, start_squad, budget, ft0, chip='NONE', max
             complete = False
             break                                   # keep the previous pass
         complete = complete and res['proven']       # a pass cut by time also changes later warm starts
-        res['beta'], res['passes'] = beta, n_pass
-        best = res
+        res['beta'] = beta
+        last = res
         if not use_bench:
+            best = res
             break
         implied = {g: bench_weights(res['plan'][g]['xi'], pos, {i: papp[(i, g)] for i in pool['ids']})
                    for g in horizon}
-        best['beta_implied'] = implied
-        best['beta_change'] = max(abs(implied[g][k] - beta[g][k]) for g in horizon for k in range(3))
-        if best['beta_change'] <= BENCH_BETA_TOL:
+        res['beta_change'] = max(abs(implied[g][k] - beta[g][k]) for g in horizon for k in range(3))
+        # The solver valued the bench with the weights of the previous XI: move to those of this one.
+        for g in horizon:
+            if res['plan'][g]['chip'] != 'BB':
+                outs = [i for i in res['plan'][g]['bench'] if pos[i] != 1]
+                res['objective'] += float(weight[g] * sum((implied[g][k] - beta[g][k]) * xp[(i, g)]
+                                                          for k, i in enumerate(outs)))
+        res['beta'] = implied
+        if best is None or res['objective'] > best['objective'] - 1e-9:    # the same plan again: the later pass
+            best = res
+        if res['beta_change'] <= BENCH_BETA_TOL:
             break
         beta = implied
+    if use_bench:
+        best['beta_change'] = last['beta_change']   # did the passes settle, whichever was the best
+    best['passes'] = len(history)
     best['seconds'], best['beta_history'], best['complete'] = seconds, history, complete
     return best

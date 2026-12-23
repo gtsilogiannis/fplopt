@@ -531,7 +531,7 @@ def _optimize(client, opts, warnings):
              f"bench weights); proven within {gap_txt} weighted points of the best plan of this model")
     if res.get('beta_change', 0.0) > BENCH_BETA_TOL:
         log.info(f"[*] Bench weights still changed by {res['beta_change']:.2f} after {res['passes']} passes "
-                 f"(they depend on the chosen XI); the last plan is used.", extra={'code': 'bench_not_converged'})
+                 f"(they depend on the chosen XI); the best plan of these passes is used.", extra={'code': 'bench_not_converged'})
     if not res['proven']:
         log.info(f"[*] Time limit reached before the {MIP_REL_GAP:.2%} target: a longer --time-limit "
                  f"can only improve the plan or tighten the gap.", extra={'code': 'time_limit'})

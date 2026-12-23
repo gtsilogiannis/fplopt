@@ -46,7 +46,7 @@ def plan_value(res, pool, horizon, weight, use_bench=True):
     """J of a solved plan: sum over the horizon of weight[g] x the expected points of GW g.
 
     The points are those of chips.gw_points (XI, captain, vice-captain, autosubs, minus hits),
-    with the bench weights the solve used. J equals the solver's objective plus the tie-breaks
+    with the bench weights of the plan's own XI. J equals the solver's objective plus the tie-breaks
     it subtracts."""
     beta = res.get('beta') or {}
     return sum(weight[g] * gw_points(res['plan'][g], g, pool, beta.get(g), use_bench)['total'] for g in horizon)

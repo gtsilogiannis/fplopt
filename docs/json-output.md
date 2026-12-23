@@ -392,7 +392,7 @@ must accept codes it does not know; an entry logged without a code has `"code": 
 | `replay_squad_mismatch` | replaying the transfer history does not give the current squad; players without a known purchase price are valued at their current price |
 | `chips` | the API has no chip windows (the built-in 2026/27 windows are used), or a chip is already active for the current gameweek (pass it with `--chip`) |
 | `time_limit` | the solver stopped at the time limit; the plan is valid and `solver.gap` bounds its distance from the best plan |
-| `bench_not_converged` | the bench weights still changed after the last pass; the last plan is used |
+| `bench_not_converged` | the bench weights still changed after the last pass; the best plan of the passes is used |
 | `chips_not_computed` | the time limit skipped parts of the chip analysis (`chips.not_computed`) |
 | `decision_invalid` | the checked decision breaks a rule of the game (`decision_check.violations`) |
 | `selling_value_range` | some purchase prices are not known exactly, so the selling value of the squad lies in a range; the budget uses its lower end |
