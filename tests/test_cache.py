@@ -3,10 +3,10 @@ import json
 
 import pytest
 
+from conftest import FakeClient
+from fpl_fake import FakeApi, Season, build_manager
 from fplopt.api import CACHE_VERSION, is_final
 from fplopt.data import fetch_history
-from fpl_fake import FakeApi, Season, build_manager
-from conftest import FakeClient
 
 
 @pytest.mark.parametrize("event, final", [

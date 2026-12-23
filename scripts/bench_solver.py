@@ -29,13 +29,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "tests"))          # the synthetic season of the tests
 
-import pulp                                              # noqa: E402
+import pulp  # noqa: E402
 
-import fplopt.milp as milp                               # noqa: E402
-from fplopt.engine import Options, optimize              # noqa: E402
-from fpl_fake import FakeApi, Season, build_manager      # noqa: E402
-from conftest import FakeClient                          # noqa: E402
-
+import fplopt.milp as milp  # noqa: E402
+from conftest import FakeClient  # noqa: E402
+from fpl_fake import FakeApi, Season, build_manager  # noqa: E402
+from fplopt.engine import Options, optimize  # noqa: E402
 
 
 def pkg_version(name):

@@ -25,14 +25,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import backtest_season as B                                         # noqa: E402
+import pulp  # noqa: E402
 
-import pulp                                                         # noqa: E402
-
-import fplopt.milp as milp                                          # noqa: E402
-from fplopt.chips import gw_points                                  # noqa: E402
-from fplopt.engine import Options, optimize                         # noqa: E402
-from fplopt.errors import InputError                                # noqa: E402
+import backtest_season as B  # noqa: E402
+import fplopt.milp as milp  # noqa: E402
+from fplopt.chips import gw_points  # noqa: E402
+from fplopt.engine import Options, optimize  # noqa: E402
+from fplopt.errors import InputError  # noqa: E402
 
 FIELDS = ['case', 'chip', 'lookahead', 'time_limit', 'seconds', 'passes', 'proven', 'gap', 'beta_change',
           'value', 'objective', 'first_seconds', 'pass_seconds', 'pass_proven', 'pass_gap', 'transfers', 'captain']

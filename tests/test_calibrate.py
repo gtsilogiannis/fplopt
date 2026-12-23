@@ -8,9 +8,9 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import backtest_season as B            # noqa: E402
-import calibrate_xp as C               # noqa: E402
-import check_acceptance as A           # noqa: E402
+import backtest_season as B  # noqa: E402
+import calibrate_xp as C  # noqa: E402
+import check_acceptance as A  # noqa: E402
 
 TEAMS = pd.DataFrame({'id': [1, 2, 3], 'name': ['Ars', 'Bou', 'Che']})
 

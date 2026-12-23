@@ -1,10 +1,10 @@
 """An unknown team id stops the run before the season is downloaded."""
 import pytest
 
+from conftest import FakeClient
+from fpl_fake import FakeApi, build_manager
 from fplopt.engine import Options, optimize
 from fplopt.errors import NotFoundError
-from fpl_fake import FakeApi, build_manager
-from conftest import FakeClient
 
 
 def test_unknown_team_stops_before_the_other_downloads(season):

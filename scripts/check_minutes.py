@@ -11,10 +11,12 @@ and the player is in the model (has at least one GW at his current club).
 P(60+) and minutes are judged on single-match GWs only (in a DGW the model works per match).
 """
 import sys
+
 import numpy as np
 import pandas as pd
-from fplopt import xp_model as F
+
 from calibrate_xp import load, predict, price_table, score
+from fplopt import xp_model as F
 
 SEASONS = ('2024-25', '2025-26')
 POS_NAME = {1: 'GK', 2: 'DEF', 3: 'MID', 4: 'FWD'}

@@ -5,10 +5,10 @@ On the synthetic season (GW8 next) the rule suggests no chip, so the suggestion 
 run with --chip X (same solve, same options)."""
 import pytest
 
+from conftest import FakeClient
+from fpl_fake import FakeApi, build_manager
 from fplopt import engine
 from fplopt.engine import Options, optimize
-from fpl_fake import FakeApi, build_manager
-from conftest import FakeClient
 
 BASE = dict(team_id=1, lookahead=2, write_log=False, time_limit=600, transfer_gain=False, formations=False)
 
@@ -59,6 +59,7 @@ def test_chip_plan_not_computed_without_time(season, monkeypatch):
 def test_chip_plan_in_details_and_json(season, monkeypatch):
     import io
     import json
+
     from fplopt import jsonout, report
     suggest(monkeypatch, 'BB')
     r = run(season)

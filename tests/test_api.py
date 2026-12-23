@@ -3,10 +3,10 @@ import socket
 
 import pytest
 
+from fake_server import FakeServer
+from fpl_fake import FakeApi, build_manager
 from fplopt.api import BACKOFF_SECONDS, MAX_ATTEMPTS, FplClient
 from fplopt.errors import ApiError, NotFoundError
-from fpl_fake import FakeApi, build_manager
-from fake_server import FakeServer
 
 
 @pytest.fixture

@@ -2,11 +2,11 @@
 terms with the real bench weights). Slow: pytest -m slow"""
 import pytest
 
+from conftest import FakeClient
+from fpl_fake import FakeApi, build_manager
 from fplopt.chips import gw_points
 from fplopt.engine import Options, optimize
 from fplopt.milp import CHIP_TIEBREAK, MIP_REL_GAP, solve_plan
-from fpl_fake import FakeApi, build_manager
-from conftest import FakeClient
 
 pytestmark = pytest.mark.slow
 

@@ -13,15 +13,34 @@ import pandas as pd
 
 from . import xp_model as xpm
 from .chips import advise, chip_report, formation_values
-from .data import build_fixture_map, correct_past_clubs, fetch_history, get_current_gw, later_share, return_date
+from .data import (
+    build_fixture_map,
+    correct_past_clubs,
+    fetch_history,
+    get_current_gw,
+    later_share,
+    return_date,
+)
 from .decision import CHECK_KINDS, SQUAD_CHIPS, check_decision, transfer_gain, verdict
 from .errors import InputError, SolverError, UserActionError
 from .messages import collect
-from .milp import (BENCH_BETA_TOL, MIN_PASS_SECONDS, MIP_REL_GAP, SOLVER_TIME_LIMIT, WILDCARD_TIME_LIMIT,
-                   plan_squad, require_pulp_4)
+from .milp import (
+    BENCH_BETA_TOL,
+    MIN_PASS_SECONDS,
+    MIP_REL_GAP,
+    SOLVER_TIME_LIMIT,
+    WILDCARD_TIME_LIMIT,
+    plan_squad,
+    require_pulp_4,
+)
 from .predictions import PREDICTIONS_FILE, log_predictions, season_of
 from .rules import HIT_COST
-from .squad import available_chips, chips_active_now, free_transfers_from_history, load_current_squad
+from .squad import (
+    available_chips,
+    chips_active_now,
+    free_transfers_from_history,
+    load_current_squad,
+)
 
 log = logging.getLogger(__name__)
 

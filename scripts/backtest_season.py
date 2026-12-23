@@ -45,14 +45,13 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from calibrate_xp import download, read_gws                         # noqa: E402  (same cache)
-
-import fplopt.engine as engine                                      # noqa: E402
-import fplopt.milp as milp                                          # noqa: E402
-from fplopt.api import FplClient                                    # noqa: E402
-from fplopt.engine import Options, optimize                         # noqa: E402
+import fplopt.engine as engine  # noqa: E402
+import fplopt.milp as milp  # noqa: E402
+from calibrate_xp import download, read_gws  # noqa: E402  (same cache)
+from fplopt.api import FplClient  # noqa: E402
+from fplopt.engine import Options, optimize  # noqa: E402
 from fplopt.rules import CHIP_API_NAME, CHIP_RULE_WINDOWS, HIT_COST  # noqa: E402
-from fplopt.squad import selling_price                              # noqa: E402
+from fplopt.squad import selling_price  # noqa: E402
 
 POS = {'GK': 1, 'DEF': 2, 'MID': 3, 'FWD': 4}    # 2024/25 also has 'AM' rows: dropped
 NO_LIMIT = 10 ** 6                               # seconds: in practice no time limit

@@ -18,11 +18,13 @@ model misses no effect, so congestion is not part of the xP model.
 """
 import os
 import sys
+
 import numpy as np
 import pandas as pd
-from fplopt import xp_model as F
-from check_minutes import table, season_data, POS_NAME
+
+from check_minutes import POS_NAME, season_data, table
 from fixtures_txt import parse
+from fplopt import xp_model as F
 
 # openfootball name (normalized) to FPL / vaastav short name; names that are already equal are not listed
 ALIAS = {'Brighton & Hove Albion': 'Brighton', 'Ipswich Town': 'Ipswich',

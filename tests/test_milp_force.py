@@ -4,8 +4,8 @@ Expected values are computed by hand on the toy pool (toy_pools.py): 15 owned pl
 forward (sq[14]) has 20 xP in every GW, every other player 2 xP, price 5.0, budget 75.0, 1 FT."""
 import pytest
 
-from toy_pools import add, base_squad, fill, toy_pool, weights
 from fplopt.milp import TRANSFER_TIEBREAK, plan_squad, solve_plan
+from toy_pools import add, base_squad, fill, toy_pool, weights
 
 H3 = [8, 9, 10]
 W3 = weights(H3)                                   # 1, 0.85, 0.7225

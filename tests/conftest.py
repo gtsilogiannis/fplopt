@@ -3,8 +3,8 @@ import logging
 
 import pytest
 
-from fplopt.api import FplClient
 from fpl_fake import FakeApi, Season, build_manager
+from fplopt.api import FplClient
 
 
 class FakeClient(FplClient):

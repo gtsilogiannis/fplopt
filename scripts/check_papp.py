@@ -13,8 +13,9 @@ Availability proxy: FPL xP of row t-1 (the FPL estimate for GW t, made after GW 
 rows with xP(t-1) == 0 correspond to players flagged out."""
 import numpy as np
 import pandas as pd
+
+from calibrate_xp import download  # same download and cache as the xP backtest
 from fplopt import xp_model as F
-from calibrate_xp import download   # same download and cache as the xP backtest
 
 R = F.MINUTES_RECENCY
 

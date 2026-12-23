@@ -6,11 +6,11 @@ import sys
 
 import pytest
 
+from conftest import FakeClient
+from fake_server import FakeServer
+from fpl_fake import FakeApi, Season, build_manager
 from fplopt import cli
 from fplopt.errors import ApiError, NotFoundError
-from fpl_fake import FakeApi, Season, build_manager
-from fake_server import FakeServer
-from conftest import FakeClient
 
 
 def run_cli(argv, capsys):
@@ -259,6 +259,7 @@ def test_summary_is_the_default(cli_client, capsys):
 def test_details_is_the_full_output(cli_client, capsys, season):
     """--details prints exactly what report.print_optimize prints for the same options."""
     import io
+
     from fplopt import report
     from fplopt.engine import Options, optimize
     cli_client()

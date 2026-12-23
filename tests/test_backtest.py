@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from backtest_season import score_gw   # noqa: E402
+from backtest_season import score_gw  # noqa: E402
 
 # squad: GK 1-2, DEF 3-7, MID 8-12, FWD 13-15
 POS = {i: 1 if i <= 2 else 2 if i <= 7 else 3 if i <= 12 else 4 for i in range(1, 16)}

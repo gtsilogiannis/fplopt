@@ -12,13 +12,20 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from conftest import FakeClient
+from fpl_fake import FakeApi, build_manager
 from fplopt.decision import verdict
 from fplopt.engine import ChipSection, DecisionSection, Options, optimize
 from fplopt.rules import MAX_FT
-from fplopt.summary import (RANGE_HIGH, RANGE_LOW, build_summary, format_deadline, half_up, pays_for,
-                            signed)
-from fpl_fake import FakeApi, build_manager
-from conftest import FakeClient
+from fplopt.summary import (
+    RANGE_HIGH,
+    RANGE_LOW,
+    build_summary,
+    format_deadline,
+    half_up,
+    pays_for,
+    signed,
+)
 
 FORBIDDEN = ['xP', 'P(app)', 'gap', 'objective', 'Delta', 'horizon', 'weighted', '[assumption]']
 

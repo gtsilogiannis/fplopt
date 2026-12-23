@@ -8,10 +8,10 @@ from functools import lru_cache
 import pandas as pd
 import pytest
 
+from conftest import FakeClient
+from fpl_fake import FakeApi, Season, build_manager
 from fplopt.data import later_share, return_date
 from fplopt.engine import Options, optimize
-from fpl_fake import FakeApi, Season, build_manager
-from conftest import FakeClient
 
 # The pool holds the xP of every remaining GW whatever the lookahead, so one planned GW is enough.
 OPTS = dict(team_id=1, lookahead=1, use_vice=False, use_bench=False, chip_report=False,

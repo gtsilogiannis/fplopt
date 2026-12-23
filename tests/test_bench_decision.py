@@ -8,11 +8,10 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import bench_decision as BD                                          # noqa: E402
-
-from fplopt.engine import Options, optimize                          # noqa: E402
-from fpl_fake import FakeApi, build_manager                          # noqa: E402
-from conftest import FakeClient                                      # noqa: E402
+import bench_decision as BD  # noqa: E402
+from conftest import FakeClient  # noqa: E402
+from fpl_fake import FakeApi, build_manager  # noqa: E402
+from fplopt.engine import Options, optimize  # noqa: E402
 
 OPTS = dict(team_id=1, lookahead=2, chip_report=False, write_log=False, time_limit=600)
 

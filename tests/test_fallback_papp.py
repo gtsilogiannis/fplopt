@@ -1,9 +1,9 @@
 """P(appears) of players with no gameweek at their club yet: it follows FPL's ep_next."""
 import pytest
 
-from fplopt.engine import Options, optimize
-from fpl_fake import FakeApi, Season, build_manager
 from conftest import FakeClient
+from fpl_fake import FakeApi, Season, build_manager
+from fplopt.engine import Options, optimize
 
 
 @pytest.mark.parametrize("ep, expected", [('0.0', 0.42), ('2.0', 0.62), ('4.5', 0.87), ('9.0', 0.90), ('-0.5', 0.42)])

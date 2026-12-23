@@ -5,11 +5,11 @@ Toy pool (toy_pools.py): 15 owned players, the last forward (sq[14]) has 20 xP i
 other player 2 xP, price 5.0, budget 75.0, 1 FT. Expected values are computed by hand."""
 import pytest
 
-from toy_pools import add, base_squad, fill, toy_pool, weights
 import fplopt.decision
 from fplopt.chips import chip_report, estimate_gw
 from fplopt.decision import VERDICTS, check_decision, plan_value, squad_diff, verdict
 from fplopt.milp import TRANSFER_TIEBREAK, plan_squad
+from toy_pools import add, base_squad, fill, toy_pool, weights
 
 H3 = [8, 9, 10]
 W3 = weights(H3)                                   # 1, 0.85, 0.7225

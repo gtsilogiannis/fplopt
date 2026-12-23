@@ -6,11 +6,11 @@ Synthetic season, GW8 next; its manager played WC in GW5 and FH in GW7 (set 1 of
 unplayed."""
 import pytest
 
+from conftest import FakeClient
+from fpl_fake import FakeApi, build_manager
 from fplopt.engine import Options, _check_chip_available, optimize
 from fplopt.errors import InputError
 from fplopt.squad import chips_active_now
-from fpl_fake import FakeApi, build_manager
-from conftest import FakeClient
 
 BASE = dict(team_id=1, lookahead=1, chip_report=False, write_log=False, transfer_gain=False, formations=False,
             chip_plan=False)

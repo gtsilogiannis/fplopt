@@ -3,11 +3,11 @@
 available', the user's captain outside the squad or unavailable, and no change without a check."""
 import pytest
 
+from conftest import FakeClient
+from fpl_fake import FakeApi, Season, build_manager
 from fplopt import engine
 from fplopt.engine import DecisionSection, Options, optimize
 from fplopt.errors import InputError
-from fpl_fake import FakeApi, Season, build_manager
-from conftest import FakeClient
 from toy_pools import base_squad, fill, toy_pool, weights
 
 BASE = dict(team_id=1, lookahead=1, chip_report=False, write_log=False)
@@ -275,6 +275,7 @@ def test_squad_chip_already_played_is_invalid(season, chip):
 def _shows_the_squad(r, sq):
     """An invalid WC/FH check still carries the user's squad: the section, the JSON and the summary."""
     import json
+
     from fplopt import jsonout
     from fplopt.summary import build_summary
     d = r.decision

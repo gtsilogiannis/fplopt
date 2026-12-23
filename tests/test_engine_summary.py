@@ -5,13 +5,13 @@ against the decision check of the same transfers; the deadline of the current GW
 the selling value."""
 import pytest
 
+from conftest import FakeClient
+from fpl_fake import FakeApi, build_manager
 from fplopt.decision import transfer_gain
 from fplopt.engine import Options, optimize
 from fplopt.milp import plan_squad
 from fplopt.summary import build_summary
-from fpl_fake import FakeApi, build_manager
 from toy_pools import add, base_squad, fill, toy_pool, weights
-from conftest import FakeClient
 
 H3 = [8, 9, 10]
 W3 = weights(H3)
@@ -127,6 +127,7 @@ def test_formations_of_the_plan(season, plain):
     """The 8 formations of the current GW's squad: the plan's own formation is worth the plan's points of
     the GW before hits, and no other formation is worth more (both within the solver gaps)."""
     import io
+
     from fplopt import report
     assert len(plain.formations) == 8 and all(f['points'] is not None for f in plain.formations)
     pg = plain.plan[0]

@@ -1,9 +1,9 @@
 """xP of a player on FPL's ep_next (no GW at his club yet) who has a chance_of_playing below 100."""
 import pytest
 
-from fplopt.engine import Options, optimize
-from fpl_fake import FakeApi, Season, build_manager
 from conftest import FakeClient
+from fpl_fake import FakeApi, Season, build_manager
+from fplopt.engine import Options, optimize
 
 
 @pytest.mark.parametrize("chance, ep, now, later", [(None, '3.0', 3.0, 3.0), (100, '3.0', 3.0, 3.0),

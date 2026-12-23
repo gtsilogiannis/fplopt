@@ -25,6 +25,7 @@ def test_the_reason_is_shown():
     """Summary, --details and JSON say why TC is played now although GW9 is estimated higher."""
     import io
     from types import SimpleNamespace
+
     from fplopt import report, summary
     from fplopt.engine import ChipSection
     r8 = rep({'BB': {8: 2.6, 9: 8.7}, 'TC': {8: 7.3, 9: 12.9}})

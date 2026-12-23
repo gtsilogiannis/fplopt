@@ -8,8 +8,8 @@ different one between runs; the tests therefore check counts, objectives and pro
 and player ids only where the choice is unique."""
 import pytest
 
-from toy_pools import add, base_squad, fill, toy_pool, weights
 from fplopt.milp import solve_plan
+from toy_pools import add, base_squad, fill, toy_pool, weights
 
 H3 = [8, 9, 10]
 W3 = weights(H3)                       # 1, 0.85, 0.7225

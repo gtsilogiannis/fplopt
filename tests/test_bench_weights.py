@@ -3,11 +3,11 @@
 The plan that comes back is valued with the weights of its own XI, and no other pass was better."""
 import pytest
 
+from conftest import FakeClient
+from fpl_fake import FakeApi, build_manager
 from fplopt import milp
 from fplopt.decision import plan_value
 from fplopt.engine import Options, optimize
-from fpl_fake import FakeApi, build_manager
-from conftest import FakeClient
 
 
 @pytest.fixture(scope="module")

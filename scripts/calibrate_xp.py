@@ -14,9 +14,11 @@ Usage (from the repository root; downloads into data_cache/):
 import argparse
 import itertools
 import os
+
 import numpy as np
 import pandas as pd
 import requests
+
 from fplopt import xp_model as F
 
 DATA_URL = "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data/{season}/{path}"

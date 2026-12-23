@@ -32,12 +32,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import backtest_season as B                                         # noqa: E402
-
-from fplopt import milp                                             # noqa: E402
-from fplopt.chips import gw_points                                  # noqa: E402
-from fplopt.decision import diff_bounds, plan_value                 # noqa: E402
-from fplopt.engine import Options, optimize                         # noqa: E402
+import backtest_season as B  # noqa: E402
+from fplopt import milp  # noqa: E402
+from fplopt.chips import gw_points  # noqa: E402
+from fplopt.decision import diff_bounds, plan_value  # noqa: E402
+from fplopt.engine import Options, optimize  # noqa: E402
 
 FIELDS = ['case', 'chip', 'gw', 'solve', 'seconds', 'passes', 'complete', 'gap', 'objective', 'J', 'value_sc',
           'beta_change', 'changed_vs_best', 'changed_vs_current', 'G', 'G_low', 'G_high', 'R', 'R_low', 'R_high',

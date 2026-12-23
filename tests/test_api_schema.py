@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
+from conftest import FakeClient
+from fpl_fake import FakeApi, Season, build_manager
 from fplopt.data import fetch_history
 from fplopt.errors import ApiError
-from fpl_fake import FakeApi, Season, build_manager
-from conftest import FakeClient
 
 
 def client(season, change=None, **kw):
