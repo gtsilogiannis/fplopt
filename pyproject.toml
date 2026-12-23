@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9"]
+dev = ["pytest>=9", "ruff>=0.17"]
 
 [project.scripts]
 fplopt = "fplopt.cli:main"

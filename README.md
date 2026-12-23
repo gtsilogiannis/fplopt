@@ -88,7 +88,7 @@ pip install -e . --no-deps
 
 - `requirements.txt` pins the exact versions the tests passed with (PuLP 4.2.0 with the HiGHS
   solver through `highspy`, pandas, numpy, requests). Use `requirements-dev.txt` instead to also
-  get pytest.
+  get pytest and ruff.
 - `pip install -e .` installs the package in editable mode (the installed package is this
   folder) and creates the `fplopt` command. `--no-deps` keeps the pinned versions.
 
@@ -569,6 +569,7 @@ pip install -r requirements-dev.txt
 pip install -e . --no-deps
 pytest                    # fast tests
 pytest -m slow            # full runs; use an otherwise idle machine
+ruff check .              # lint, also run by the CI
 ```
 
 Backtest and acceptance check (run from the repository root; they download the vaastav data into
