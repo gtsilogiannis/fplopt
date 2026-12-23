@@ -27,7 +27,9 @@ log = logging.getLogger(__name__)
 
 # Discount weight per gameweek ahead in the objective: w_g = 0.85^(g - current GW), applied to
 # both the points and the hits of GW g. [assumption] A decision parameter (projections further
-# ahead are less reliable), not derived from data.
+# ahead are less reliable). Of 12 settings (0.75, 0.85, 0.95, each with FT_END_VALUE 0, 0.5, 1,
+# 1.5) run with scripts/backtest_season.py, none differs from 0.85 and 0 by more than 2 standard
+# errors over 2024/25 and 2025/26 together, so both stay.
 TIME_DECAY_RATE = 0.85
 # P(appears in a match) of a player with no GW at his club yet, from FPL's ep_next per match.
 # [fitted] on the news-free players of GW1 and new signings of 2024/25 (559 player-GWs), checked on

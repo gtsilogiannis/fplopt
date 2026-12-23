@@ -33,7 +33,9 @@ BENCH_MAX_PASSES = 3  # [assumption] cap on solves for the bench-weight fixed po
 # transfer is far below any xP difference the model can resolve.
 TRANSFER_TIEBREAK = 0.001
 # Value (weighted points) of each free transfer left after the last GW of the horizon.
-# 0 disables the term. [tuned] with scripts/backtest_season.py --ft-value (pending).
+# 0 disables the term. [tuned] with scripts/backtest_season.py: no setting with 0.5, 1 or 1.5
+# differs from the default by more than 2 standard errors over 2024/25 and 2025/26 together, so it
+# stays 0 (all 12 settings: TIME_DECAY_RATE in engine.py).
 FT_END_VALUE = 0.0
 # Wall-clock limit (seconds) for the whole solve, all bench-weight passes together. When it
 # is reached, the solver returns the best plan found so far and its proven bound; the gap
