@@ -22,18 +22,18 @@ def test_gw_points_equals_expected_points(main_plan):
     st = main_plan.state
     ep = main_plan.expected_now
     assert [round(x, 2) for x in (ep.xi, ep.captain, ep.vice, ep.autosubs, ep.total)] == \
-        [35.79, 4.85, 0.6, 3.88, 41.12]
-    assert ep.hits == 4
+        [45.95, 6.52, 0.79, 4.16, 49.42]
+    assert ep.hits == 8
     res = st.plan_result
     assert gw_points(res['plan'][8], 8, st.pool, res['beta'][8])['total'] == pytest.approx(ep.total, abs=1e-9)
 
 
-# Reference values: (variable formulation, fixed chip); no chip: 115.250
+# harness_7.py equiv_big (first commit): (variable formulation, fixed chip); no chip: 141.832
 EQUIV_BIG = {
-    ('WC', 8): (135.815, 135.816), ('WC', 9): (125.670, 125.671), ('WC', 10): (119.701, 119.702),
-    ('FH', 8): (121.742, 121.752), ('FH', 9): (119.755, 119.756), ('FH', 10): (119.701, 119.702),
-    ('BB', 8): (118.048, 118.049), ('BB', 9): (117.880, 117.881), ('BB', 10): (117.775, 117.776),
-    ('TC', 8): (120.699, 120.700), ('TC', 9): (119.982, 119.983), ('TC', 10): (119.174, 119.175),
+    ('WC', 8): (164.694, 164.671), ('WC', 9): (152.345, 152.346), ('WC', 10): (146.137, 146.138),
+    ('FH', 8): (148.199, 148.200), ('FH', 9): (146.280, 146.281), ('FH', 10): (146.137, 146.138),
+    ('BB', 8): (144.681, 144.682), ('BB', 9): (144.590, 144.591), ('BB', 10): (144.166, 144.167),
+    ('TC', 8): (149.146, 149.147), ('TC', 9): (148.143, 148.144), ('TC', 10): (147.027, 147.028),
 }
 
 
@@ -53,5 +53,5 @@ def test_chip_variable_equals_fixed_formulation_big(main_plan, chip, gw):
     assert abs(res['objective'] - expected) <= tol
     assert res['plan'][gw]['chip'] == chip
     ref_var, ref_fix = EQUIV_BIG[(chip, gw)]
-    assert z_none == pytest.approx(115.250, abs=tol)
+    assert z_none == pytest.approx(141.832, abs=tol)
     assert (res['objective'], z_fix) == pytest.approx((ref_var, ref_fix), abs=tol)

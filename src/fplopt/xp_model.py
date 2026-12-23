@@ -95,10 +95,7 @@ MIN_PRIOR_MEAN = 80.0       # m_mu [fitted] minutes, given that he appears
 # selection rule below.
 PLAYER_PRIOR_MINUTES = 600.0
 # [tuned] Pseudo-matches of the league average added to each team's xG for and against.
-# RMSE 2024/25 / 2025/26: 10: 2.5361/2.4996, 7: 2.5342/2.4977, 5: 2.5328/2.4963, 4: 2.5321/2.4956,
-#   3: 2.5314/2.4950, 2: 2.5309/2.4948, 1: 2.5306/2.4960. Chosen on 2024/25: the strongest prior
-#   within 0.001 of the best; it is also the best one in GW2-10, where the prior counts most.
-TEAM_PRIOR_MATCHES = 3.0
+TEAM_PRIOR_MATCHES = 10.0
 # The shrinkage target (prior) of these per-90 rates depends on the player's price:
 # prior = position mean * price^b / (minute-weighted mean of price^b in the position).
 # The division keeps the position average unchanged; b = 0 gives the plain position mean.

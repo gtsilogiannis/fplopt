@@ -17,11 +17,11 @@ from .rules import HIT_COST, MAX_FT
 # 10th and 90th percentile over 44 GWs of walk-forward backtest (scripts/calibrate_xp.py,
 # top11), 2024/25 (34 GWs) and 2025/26 (10 GWs), only GWs where the dataset has FPL's own
 # projection (the only GWs with an availability proxy; a live run leaves out injured players
-# too). Pooled mean +0.4, SD 19.7. top11 picks the 11 highest predictions with no budget or
+# too). Pooled mean -1.0, SD 19.6. top11 picks the 11 highest predictions with no budget or
 # formation and no vice-captain or autosubs, so it is close to, not equal to, the plan's XI;
 # with 44 GWs the ends are uncertain by a few points.
-RANGE_LOW = -22.1
-RANGE_HIGH = 21.1
+RANGE_LOW = -25.4
+RANGE_HIGH = 24.0
 
 CHIP_NAME = {'WC': 'Wildcard', 'FH': 'Free Hit', 'BB': 'Bench Boost', 'TC': 'Triple Captain'}
 CHIP_ORDER = ('BB', 'TC', 'WC', 'FH')      # display order of the CHIPS section (the order of the FPL app)
