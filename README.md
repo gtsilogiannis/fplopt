@@ -465,8 +465,8 @@ with `--mode evaluate`.
 
 | | 2024/25 | 2025/26 |
 |---|---|---|
-| RMSE per player-gameweek (rows where FPL's projection > 0) | 2.5314 (12,693 rows) | 2.4950 (4,071 rows) |
-| MAE, relevant players (model or FPL ≥ 2): model / FPL proxy | 2.16 / 2.57 | 2.10 / 2.55 |
+| RMSE per player-gameweek (rows where FPL's projection > 0) | 2.5314 (12,693 rows) | 2.4926 (4,071 rows) |
+| MAE, relevant players (model or FPL ≥ 2): model / FPL proxy | 2.16 / 2.57 | 2.10 / 2.54 |
 | Bias, relevant players: model / FPL proxy | −0.08 / +0.38 | −0.06 / +0.41 |
 | Best XI + captain per GW, predicted − actual (mean ± s.e., 37 GWs) | −0.56 ± 3.40 | +7.78 ± 2.64 |
 
@@ -481,6 +481,10 @@ How to read it:
 - The last row is a scale check: the 11 highest predictions of each gameweek plus the captain,
   with no budget. In 2025/26 the model **over-predicts** that group by about 8 points per
   gameweek; see [Limitations](#limitations-and-assumptions).
+- 2023/24 is kept as a **blind** season: no constant was chosen on it, and it is looked at only to
+  check a final candidate (`check_acceptance.py --blind`). It has no DefCon points.
+- About a fifth of the squared error comes from the minutes: with the exact minutes of every player
+  the RMSE would be 2.26 / 2.21, with the starting line-ups 2.36 / 2.33 (`check_minutes.py known`).
 - A change to the xP model is accepted only if, in **both** seasons, its RMSE is lower and the
   best-XI gap does not get worse by more than 2 standard errors of the paired difference
   (`scripts/check_acceptance.py`).
@@ -508,7 +512,7 @@ club rotates.
 
 ### Tests
 
-`pytest` runs 442 fast tests (1–2.5 minutes) on a synthetic season, with no network: the MILP on
+`pytest` runs 449 fast tests (1–2.5 minutes) on a synthetic season, with no network: the MILP on
 small pools checked by hand (free transfers, hits, chips, budget, vice-captain, formations), selling prices,
 the chip rules, the decision check, the summary (every field against its source, no technical
 words, the deadline in local time), the JSON output and exit codes, retries against a local HTTP server, the cache.
@@ -585,6 +589,9 @@ their paired difference per gameweek:
 python scripts/backtest_season.py --season 2024-25 --lookahead 3 --out a.csv
 python scripts/backtest_season.py --compare a.csv b.csv
 ```
+
+`--gw-weight` and `--ft-value` try other values of the two planning constants. With `--save-gws all`
+a run that was stopped goes on with `--resume`.
 
 Chip rules are compared on one path, the season played without chips: at every gameweek the
 exact and estimated gains and the real gain of each chip are recorded, then the rules are replayed
