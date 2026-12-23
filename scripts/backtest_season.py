@@ -8,6 +8,7 @@ captain, vice-captain, chip). The real points of t are then counted with the gam
     python scripts/backtest_season.py --season 2024-25 --lookahead 3 --out bt_2425_L3.csv
     python scripts/backtest_season.py --season 2025-26 --first-gw 2 --last-gw 6     (quick check)
     python scripts/backtest_season.py --compare bt_a.csv bt_b.csv                  (paired difference)
+    python scripts/backtest_season.py --save-gws all --save-dir st --out a.csv --resume    (go on after a stop)
 
 How the past is replayed (the optimizer itself is not changed: it is fed a fake FPL API that
 answers from the vaastav data, github.com/vaastav/Fantasy-Premier-League):
@@ -46,6 +47,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from calibrate_xp import download, read_gws                         # noqa: E402  (same cache)
 
+import fplopt.engine as engine                                      # noqa: E402
 import fplopt.milp as milp                                          # noqa: E402
 from fplopt.api import FplClient                                    # noqa: E402
 from fplopt.engine import Options, optimize                         # noqa: E402
@@ -322,11 +324,17 @@ def score_gw(pg, pos, minutes, points):
                                         'sub_points': sub_points, 'out': out, 'gk_out': gk_out}
 
 
-def simulate(season, lookahead, first_gw, last_gw, chips, time_limit, out_path, save_gws=(), save_dir=None):
+def simulate(season, lookahead, first_gw, last_gw, chips, time_limit, out_path, save_gws=(), save_dir=None,
+             resume=False):
+    """Play the GWs. resume: keep the rows already in out_path and go on from the saved team of the next GW."""
     data = SeasonData(season)
     m = Manager()
     rows = []
-    for t in range(first_gw, last_gw + 1):
+    if resume and Path(out_path).exists():
+        with open(out_path, newline='', encoding='utf-8') as fh:
+            rows = list(csv.DictReader(fh))
+        m = read_state(Path(save_dir) / f"state_{season}_gw{int(rows[-1]['gw']) + 1}.json")
+    for t in range(int(rows[-1]['gw']) + 1 if rows else first_gw, last_gw + 1):
         t0 = time.time()
         if t in save_gws:
             # The team as it is before the deadline of t, so that one GW of this path can be solved
@@ -373,8 +381,8 @@ def simulate(season, lookahead, first_gw, last_gw, chips, time_limit, out_path, 
               f"{rows[-1]['seconds']:6.1f} s", flush=True)
         if out_path:
             write_rows(out_path, rows)
-    tot = sum(r['points'] for r in rows)
-    print(f"{season} GW{first_gw}-{last_gw}: {tot} points, {sum(r['hits'] for r in rows)} hits")
+    tot = sum(int(r['points']) for r in rows)
+    print(f"{season} GW{first_gw}-{last_gw}: {tot} points, {sum(int(r['hits']) for r in rows)} hits")
     return rows
 
 
@@ -440,21 +448,30 @@ def main():
     ap.add_argument('--time-limit', type=int, default=NO_LIMIT)
     ap.add_argument('--ft-value', type=float, default=None,
                     help="Value of each free transfer left after the horizon (default: the code's)")
+    ap.add_argument('--gw-weight', type=float, default=None,
+                    help="Weight of each gameweek ahead in the objective (default: the code's)")
     ap.add_argument('--out', help="CSV with one row per GW (rewritten after every GW)")
     ap.add_argument('--compare', nargs=2, metavar=('A.csv', 'B.csv'))
-    ap.add_argument('--save-gws', default='', help="e.g. 8,15,24,33: save the team before these deadlines")
+    ap.add_argument('--save-gws', default='', help="e.g. 8,15,24,33 or all: save the team before these deadlines")
     ap.add_argument('--save-dir', default='.', help="folder for the saved teams (state_<season>_gw<t>.json)")
+    ap.add_argument('--resume', action='store_true',
+                    help="go on from the last GW in --out; needs the teams of --save-gws all and the same settings")
     args = ap.parse_args()
+    if args.resume and not args.out:
+        ap.error("--resume needs --out")
     if args.compare:
         compare(*args.compare)
         return
     logging.basicConfig(level=logging.WARNING, format='%(message)s')   # optimizer warnings only
     if args.ft_value is not None:
         milp.FT_END_VALUE = args.ft_value
-    print(f"{args.season} | lookahead {args.lookahead} | chips {args.chips} | FT_END_VALUE {milp.FT_END_VALUE}")
-    save_gws = {int(g) for g in args.save_gws.split(',') if g}
+    if args.gw_weight is not None:
+        engine.TIME_DECAY_RATE = args.gw_weight
+    print(f"{args.season} | lookahead {args.lookahead} | chips {args.chips} | FT_END_VALUE {milp.FT_END_VALUE} | "
+          f"GW weight {engine.TIME_DECAY_RATE}")
+    save_gws = set(range(1, 39)) if args.save_gws == 'all' else {int(g) for g in args.save_gws.split(',') if g}
     simulate(args.season, args.lookahead, args.first_gw, args.last_gw, args.chips, args.time_limit, args.out,
-             save_gws, args.save_dir)
+             save_gws, args.save_dir, args.resume)
 
 
 if __name__ == '__main__':
