@@ -42,7 +42,7 @@ Run the command as a child process, read all of stdout, wait for it to end, then
 - any other status → the document has `"ok": false` and `error.message` is the text to show.
 
 The working directory of the process is where `predictions_log.csv` and `data_cache/` are
-written. Exit statuses are listed in the README and in [Errors](#errors).
+written. Exit statuses are listed in [usage.md](usage.md#output) and in [Errors](#errors).
 
 ## Common header
 
@@ -295,7 +295,7 @@ The plain-English summary that the command line prints by default. Numbers are n
 | `lineup` | object | `GK`, `DEF`, `MID`, `FWD`: names of the XI; `bench`: names in bench order (goalkeeper first) |
 | `chip` | object | `status` (as `chips.status`), `playing` (chip given with `--chip`, or null), `play` (`{chip, gain}` or null: the suggestion), `also`, `hold` (array of `{chip, now, best_gw, best}`), `no_advice`, `wildcard_now`, `by_chip` (array of `{chip, status, text}` in the order BB, TC, WC, FH; `status`: `playing`, `other_chip`, `play`, `also`, `hold`, `wildcard_now`, `no_advice`, `used`, `expired`, `not_yet`, `unavailable`, `not_estimated`) |
 | `expected_points` | number | as `expected_points_now.total` |
-| `expected_range` | `[low, high]` | the range that holds in 8 of 10 gameweeks: `expected_points` −22.1 / +21.1, measured in the backtest (README, Output); `low` is at least 0 |
+| `expected_range` | `[low, high]` | the range that holds in 8 of 10 gameweeks: `expected_points` −22.1 / +21.1, measured in the backtest ([usage.md](usage.md#output)); `low` is at least 0 |
 | `alerts` | array of `{code, message}` | only what changes what to do: `previous_gw_not_final`, `time_limit`, `chips_not_computed`, `player_unavailable`, `selling_value_range` |
 | `decision` | object or null | with `--check`: `chip`, `gw`, `status`, `verdict` (as `decision_check.verdict`), `gain_this_gw` (unweighted, the decision's gameweek), `gain_horizon` (= `decision_check.g`), `better_captain` (`{id, name, more}` or null), `better_gw` (`{gw, estimate, at_gw}` or null), `model_transfers` (`TRANSFERS`: `{out, in, more}`, the model's sales and purchases and R, whenever R was computed; the printed text names them only when R is above 0 beyond the gaps, as for `better_squad`; else null), `better_squad` (`WC`/`FH`: `{out, in, more}`, player ids of `decision_check.squad_diff` and R, when R is above 0 beyond the gaps; else null), `violations` (codes) |
 | `chip_plan` | object or null | the plan with the suggested chip ([chip_plan](#chip_plan)): `chip`, `status`; when computed also `same_transfers`, `same_lineup` (bool: as the main plan), `transfers` (as `transfers` above, `vs_no_transfer` = null), `captain` (`{id, name, expected_points}`), `vice` (`{id, name}` or null), `expected_points`, `expected_points_without` (the main plan's) |
